@@ -1,0 +1,575 @@
+import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
+import * as path from 'path';
+import * as fs from 'fs';
+import * as os from 'os';
+
+// Keep a global reference of windows
+const windows: BrowserWindow[] = [];
+
+// Global behavior tracking (shared across windows)
+interface BehaviorRecord {
+  type: string;
+  timestamp: number;
+  details: Record<string, unknown>;
+  windowId?: number;
+}
+
+let globalBehaviors: BehaviorRecord[] = [];
+const BEHAVIOR_WINDOW_SIZE = 10;
+
+// Network connections storage
+interface NetworkConnection {
+  id: string;
+  name: string;
+  protocol: string;
+  host: string;
+  port: string;
+  path: string;
+}
+
+let savedConnections: NetworkConnection[] = [];
+
+function addGlobalBehavior(behavior: BehaviorRecord) {
+  globalBehaviors.push(behavior);
+  if (globalBehaviors.length > BEHAVIOR_WINDOW_SIZE) {
+    globalBehaviors = globalBehaviors.slice(-BEHAVIOR_WINDOW_SIZE);
+  }
+
+  // Broadcast to all windows
+  windows.forEach(win => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('global-behaviors-updated', globalBehaviors);
+    }
+  });
+}
+
+function createWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    minWidth: 800,
+    minHeight: 600,
+    titleBarStyle: 'hiddenInset',
+    trafficLightPosition: { x: 15, y: 15 },
+    vibrancy: 'sidebar',
+    visualEffectState: 'active',
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js'),
+    },
+  });
+
+  // Load the app
+  if (process.env.NODE_ENV === 'development') {
+    win.loadURL('http://localhost:5173');
+    win.webContents.openDevTools();
+  } else {
+    win.loadFile(path.join(__dirname, '../renderer/index.html'));
+  }
+
+  windows.push(win);
+
+  // Send window ID to renderer
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.send('window-id', win.id);
+  });
+
+  win.on('closed', () => {
+    const index = windows.indexOf(win);
+    if (index > -1) {
+      windows.splice(index, 1);
+    }
+  });
+
+  return win;
+}
+
+// Create application menu
+function createMenu(): void {
+  const template: Electron.MenuItemConstructorOptions[] = [
+    {
+      label: app.name,
+      submenu: [
+        { role: 'about' },
+        { type: 'separator' },
+        { role: 'services' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
+    {
+      label: '文件',
+      submenu: [
+        {
+          label: '新建窗口',
+          accelerator: 'CmdOrCtrl+N',
+          click: () => createWindow(),
+        },
+        {
+          label: '新建标签页',
+          accelerator: 'CmdOrCtrl+T',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('new-tab');
+            }
+          },
+        },
+        { type: 'separator' },
+        {
+          label: '新建文件夹',
+          accelerator: 'CmdOrCtrl+Shift+N',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('create-folder');
+            }
+          },
+        },
+        {
+          label: '新建文件',
+          accelerator: 'CmdOrCtrl+Shift+F',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('create-file');
+            }
+          },
+        },
+        { type: 'separator' },
+        {
+          label: '连接服务器...',
+          accelerator: 'CmdOrCtrl+K',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('connect-server');
+            }
+          },
+        },
+        { type: 'separator' },
+        { role: 'close' },
+      ],
+    },
+    {
+      label: '编辑',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'delete' },
+        { role: 'selectAll' },
+      ],
+    },
+    {
+      label: '显示',
+      submenu: [
+        {
+          label: '图标视图',
+          accelerator: 'CmdOrCtrl+1',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('set-view', 'icons');
+            }
+          },
+        },
+        {
+          label: '列表视图',
+          accelerator: 'CmdOrCtrl+2',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('set-view', 'list');
+            }
+          },
+        },
+        {
+          label: '分栏视图',
+          accelerator: 'CmdOrCtrl+3',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('set-view', 'columns');
+            }
+          },
+        },
+        { type: 'separator' },
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: '前往',
+      submenu: [
+        {
+          label: '返回',
+          accelerator: 'CmdOrCtrl+[',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('navigate-back');
+            }
+          },
+        },
+        {
+          label: '前进',
+          accelerator: 'CmdOrCtrl+]',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('navigate-forward');
+            }
+          },
+        },
+        { type: 'separator' },
+        {
+          label: '个人',
+          accelerator: 'CmdOrCtrl+Shift+H',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('navigate-to', os.homedir());
+            }
+          },
+        },
+        {
+          label: '桌面',
+          accelerator: 'CmdOrCtrl+Shift+D',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('navigate-to', path.join(os.homedir(), 'Desktop'));
+            }
+          },
+        },
+        {
+          label: '下载',
+          accelerator: 'CmdOrCtrl+Shift+L',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('navigate-to', path.join(os.homedir(), 'Downloads'));
+            }
+          },
+        },
+        {
+          label: '文稿',
+          accelerator: 'CmdOrCtrl+Shift+O',
+          click: () => {
+            const focusedWindow = BrowserWindow.getFocusedWindow();
+            if (focusedWindow) {
+              focusedWindow.webContents.send('navigate-to', path.join(os.homedir(), 'Documents'));
+            }
+          },
+        },
+      ],
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        { type: 'separator' },
+        { role: 'front' },
+      ],
+    },
+  ];
+
+  const menu = Menu.buildFromTemplate(template);
+  Menu.setApplicationMenu(menu);
+}
+
+app.whenReady().then(() => {
+  createMenu();
+  createWindow();
+
+  app.on('activate', () => {
+    if (windows.length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+// IPC Handlers
+
+// Read directory
+ipcMain.handle('read-directory', async (_, dirPath: string) => {
+  try {
+    const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
+    const items = await Promise.all(
+      entries.map(async (entry) => {
+        const fullPath = path.join(dirPath, entry.name);
+        let stats;
+        try {
+          stats = await fs.promises.stat(fullPath);
+        } catch {
+          stats = null;
+        }
+        return {
+          name: entry.name,
+          path: fullPath,
+          isDirectory: entry.isDirectory(),
+          isFile: entry.isFile(),
+          isSymlink: entry.isSymbolicLink(),
+          size: stats?.size || 0,
+          modified: stats?.mtime?.toISOString() || '',
+          created: stats?.birthtime?.toISOString() || '',
+        };
+      })
+    );
+    return { success: true, data: items };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Get home directory
+ipcMain.handle('get-home-dir', () => {
+  return os.homedir();
+});
+
+// Get path separator
+ipcMain.handle('get-path-separator', () => {
+  return path.sep;
+});
+
+// Join paths
+ipcMain.handle('join-path', (_, ...paths: string[]) => {
+  return path.join(...paths);
+});
+
+// Get parent directory
+ipcMain.handle('get-parent-dir', (_, filePath: string) => {
+  return path.dirname(filePath);
+});
+
+// Get file name
+ipcMain.handle('get-file-name', (_, filePath: string) => {
+  return path.basename(filePath);
+});
+
+// Check if path exists
+ipcMain.handle('path-exists', async (_, filePath: string) => {
+  try {
+    await fs.promises.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+// Create directory
+ipcMain.handle('create-directory', async (_, dirPath: string) => {
+  try {
+    await fs.promises.mkdir(dirPath, { recursive: true });
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Create file
+ipcMain.handle('create-file', async (_, filePath: string) => {
+  try {
+    await fs.promises.writeFile(filePath, '');
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Delete file or directory
+ipcMain.handle('delete-item', async (_, itemPath: string) => {
+  try {
+    const stats = await fs.promises.stat(itemPath);
+    if (stats.isDirectory()) {
+      await fs.promises.rm(itemPath, { recursive: true });
+    } else {
+      await fs.promises.unlink(itemPath);
+    }
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Move to trash
+ipcMain.handle('move-to-trash', async (_, itemPath: string) => {
+  try {
+    await shell.trashItem(itemPath);
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Rename file or directory
+ipcMain.handle('rename-item', async (_, oldPath: string, newPath: string) => {
+  try {
+    await fs.promises.rename(oldPath, newPath);
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Copy file or directory
+ipcMain.handle('copy-item', async (_, srcPath: string, destPath: string) => {
+  try {
+    const stats = await fs.promises.stat(srcPath);
+    if (stats.isDirectory()) {
+      await fs.promises.cp(srcPath, destPath, { recursive: true });
+    } else {
+      await fs.promises.copyFile(srcPath, destPath);
+    }
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Move file or directory
+ipcMain.handle('move-item', async (_, srcPath: string, destPath: string) => {
+  try {
+    await fs.promises.rename(srcPath, destPath);
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Open file with default application
+ipcMain.handle('open-file', async (_, filePath: string) => {
+  try {
+    await shell.openPath(filePath);
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return { success: false, error: errorMessage };
+  }
+});
+
+// Show item in folder
+ipcMain.handle('show-in-folder', async (_, filePath: string) => {
+  shell.showItemInFolder(filePath);
+  return { success: true };
+});
+
+// Show open dialog
+ipcMain.handle('show-open-dialog', async (_, options: Electron.OpenDialogOptions) => {
+  const result = await dialog.showOpenDialog(options);
+  return result;
+});
+
+// Show save dialog
+ipcMain.handle('show-save-dialog', async (_, options: Electron.SaveDialogOptions) => {
+  const result = await dialog.showSaveDialog(options);
+  return result;
+});
+
+// Get drives (for Windows)
+ipcMain.handle('get-drives', async () => {
+  if (process.platform === 'win32') {
+    const { execSync } = require('child_process');
+    try {
+      const output = execSync('wmic logicaldisk get name').toString();
+      const drives = output.split('\n')
+        .map((line: string) => line.trim())
+        .filter((line: string) => /^[A-Z]:$/.test(line))
+        .map((drive: string) => ({ name: drive, path: drive + '\\' }));
+      return drives;
+    } catch {
+      return [{ name: 'C:', path: 'C:\\' }];
+    }
+  } else {
+    return [{ name: '/', path: '/' }];
+  }
+});
+
+// Global behavior tracking
+ipcMain.handle('record-global-behavior', async (event, behavior: BehaviorRecord) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  behavior.windowId = win?.id;
+  addGlobalBehavior(behavior);
+  return { success: true };
+});
+
+ipcMain.handle('get-global-behaviors', () => {
+  return globalBehaviors;
+});
+
+// Network connections management
+ipcMain.handle('save-network-connection', async (_, connection: NetworkConnection) => {
+  // Check if connection already exists
+  const existingIndex = savedConnections.findIndex(c => c.id === connection.id);
+  if (existingIndex >= 0) {
+    savedConnections[existingIndex] = connection;
+  } else {
+    savedConnections.push(connection);
+  }
+  
+  // Broadcast to all windows
+  windows.forEach(win => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('network-connections-updated', savedConnections);
+    }
+  });
+  
+  return { success: true };
+});
+
+ipcMain.handle('remove-network-connection', async (_, connectionId: string) => {
+  savedConnections = savedConnections.filter(c => c.id !== connectionId);
+  
+  // Broadcast to all windows
+  windows.forEach(win => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('network-connections-updated', savedConnections);
+    }
+  });
+  
+  return { success: true };
+});
+
+ipcMain.handle('get-network-connections', () => {
+  return savedConnections;
+});
+
+// Notify other windows about file changes (for cross-window drag/drop)
+ipcMain.handle('notify-file-change', async (event, changedPath: string) => {
+  const sourceWindow = BrowserWindow.fromWebContents(event.sender);
+  
+  windows.forEach(win => {
+    if (!win.isDestroyed() && win.id !== sourceWindow?.id) {
+      win.webContents.send('files-changed', changedPath);
+    }
+  });
+  
+  return { success: true };
+});

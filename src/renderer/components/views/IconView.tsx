@@ -1,0 +1,198 @@
+import { FileItem } from '../../types';
+import { FileIcon } from '../FileIcon';
+import { useFileStore } from '../../store/useFileStore';
+import { useContextMenu } from '../ContextMenu';
+
+interface IconViewProps {
+  files: FileItem[];
+}
+
+export function IconView({ files }: IconViewProps) {
+  const { 
+    selectedFiles, 
+    toggleFileSelection, 
+    navigateTo, 
+    renamingItem, 
+    setRenamingItem,
+    currentPath,
+    recordBehavior,
+    refreshCurrentDirectory,
+  } = useFileStore();
+  const { showContextMenu, ContextMenuComponent } = useContextMenu();
+
+  const handleDoubleClick = async (file: FileItem) => {
+    if (file.isDirectory) {
+      navigateTo(file.path);
+    } else {
+      await window.electronAPI.openFile(file.path);
+    }
+  };
+
+  const handleClick = (e: React.MouseEvent, file: FileItem) => {
+    toggleFileSelection(file, e.metaKey || e.ctrlKey);
+  };
+
+  const handleRightClick = (e: React.MouseEvent, file: FileItem) => {
+    e.preventDefault();
+    if (!selectedFiles.some(f => f.path === file.path)) {
+      toggleFileSelection(file, false);
+    }
+    showContextMenu(e, file);
+  };
+
+  const isSelected = (file: FileItem) => selectedFiles.some(f => f.path === file.path);
+
+  // Drag and drop handlers
+  const handleDragStart = (e: React.DragEvent, file: FileItem) => {
+    const filesToDrag = selectedFiles.length > 0 && selectedFiles.some(f => f.path === file.path)
+      ? selectedFiles
+      : [file];
+    
+    e.dataTransfer.setData('application/json', JSON.stringify(filesToDrag));
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetFile?: FileItem) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    try {
+      const data = e.dataTransfer.getData('application/json');
+      if (!data) return;
+
+      const draggedFiles: FileItem[] = JSON.parse(data);
+      
+      // Determine destination path
+      let destinationPath = currentPath;
+      if (targetFile && targetFile.isDirectory) {
+        destinationPath = targetFile.path;
+      }
+
+      // Don't drop on itself
+      if (draggedFiles.some(f => f.path === destinationPath)) {
+        return;
+      }
+
+      // Move files
+      for (const file of draggedFiles) {
+        const destPath = await window.electronAPI.joinPath(destinationPath, file.name);
+        
+        // Don't move to same location
+        if (file.path === destPath) continue;
+        
+        const result = await window.electronAPI.moveItem(file.path, destPath);
+        if (result.success) {
+          await recordBehavior('move-file', {
+            oldPath: file.path,
+            newPath: destPath,
+            fileName: file.name,
+          });
+        }
+      }
+
+      // Refresh and notify other windows
+      await refreshCurrentDirectory();
+      await window.electronAPI.notifyFileChange(currentPath);
+      if (targetFile?.isDirectory) {
+        await window.electronAPI.notifyFileChange(targetFile.path);
+      }
+    } catch (error) {
+      console.error('Drop handling error:', error);
+    }
+  };
+
+  return (
+    <>
+      <div 
+        className="icon-view h-full overflow-y-auto"
+        onDragOver={handleDragOver}
+        onDrop={(e) => handleDrop(e)}
+      >
+        {files.map((file) => (
+          <div
+            key={file.path}
+            draggable
+            className={`flex flex-col items-center p-2 rounded-lg cursor-pointer transition-colors w-[90px] ${
+              isSelected(file) ? 'bg-finder-selected' : 'hover:bg-finder-hover'
+            }`}
+            onClick={(e) => handleClick(e, file)}
+            onDoubleClick={() => handleDoubleClick(file)}
+            onContextMenu={(e) => handleRightClick(e, file)}
+            onDragStart={(e) => handleDragStart(e, file)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, file)}
+          >
+            <div className="w-12 h-12 flex items-center justify-center mb-1 flex-shrink-0">
+              <FileIcon file={file} size={40} />
+            </div>
+            {renamingItem?.path === file.path ? (
+              <RenameInput file={file} onComplete={() => setRenamingItem(null)} />
+            ) : (
+              <span className="text-xs text-center line-clamp-2 max-w-[80px] break-all leading-tight">
+                {file.name}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      <ContextMenuComponent />
+    </>
+  );
+}
+
+interface RenameInputProps {
+  file: FileItem;
+  onComplete: () => void;
+}
+
+function RenameInput({ file, onComplete }: RenameInputProps) {
+  const { recordBehavior, currentPath, setFiles } = useFileStore();
+
+  const handleRename = async (newName: string) => {
+    if (newName && newName !== file.name) {
+      const newPath = await window.electronAPI.joinPath(
+        await window.electronAPI.getParentDir(file.path),
+        newName
+      );
+      const result = await window.electronAPI.renameItem(file.path, newPath);
+      if (result.success) {
+        await recordBehavior('rename-file', { 
+          oldPath: file.path, 
+          newPath, 
+          fileName: newName 
+        });
+        // Refresh files
+        const dirResult = await window.electronAPI.readDirectory(currentPath);
+        if (dirResult.success && dirResult.data) {
+          setFiles(dirResult.data);
+        }
+        // Notify other windows
+        await window.electronAPI.notifyFileChange(currentPath);
+      }
+    }
+    onComplete();
+  };
+
+  return (
+    <input
+      type="text"
+      defaultValue={file.name}
+      className="rename-input text-xs text-center max-w-[80px]"
+      autoFocus
+      onBlur={(e) => handleRename(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          handleRename((e.target as HTMLInputElement).value);
+        } else if (e.key === 'Escape') {
+          onComplete();
+        }
+      }}
+      onClick={(e) => e.stopPropagation()}
+    />
+  );
+}

@@ -1,0 +1,206 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* macOS-style scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-finder-scrollbar-thumb;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-finder-scrollbar-thumb-hover;
+}
+
+/* Selection style */
+::selection {
+  @apply bg-finder-selection;
+}
+
+/* Title bar drag area */
+.titlebar-drag {
+  -webkit-app-region: drag;
+}
+
+.titlebar-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* File item hover effect */
+.file-item {
+  transition: all 0.15s ease;
+}
+
+.file-item:hover {
+  @apply bg-finder-hover;
+}
+
+.file-item.selected {
+  @apply bg-finder-selected;
+}
+
+/* Icon view grid - horizontal flow, not filling height */
+.icon-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  padding: 16px;
+}
+
+/* Column view */
+.column-view {
+  display: flex;
+  overflow-x: auto;
+  height: 100%;
+}
+
+.column {
+  min-width: 220px;
+  max-width: 300px;
+  @apply border-r border-finder-border-dark;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+/* Sidebar styling */
+.sidebar {
+  @apply bg-finder-sidebar;
+  backdrop-filter: blur(20px);
+}
+
+/* AI Panel styling */
+.ai-panel {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(245, 245, 250, 0.95) 100%);
+  backdrop-filter: blur(20px);
+  @apply border-l border-finder-border;
+}
+
+/* Tab styling */
+.tab-bar {
+  @apply bg-finder-sidebar;
+  backdrop-filter: blur(10px);
+}
+
+/* Animation for folder opening */
+@keyframes folder-open {
+  0% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.folder-content-enter {
+  animation: folder-open 0.2s ease-out;
+}
+
+/* Context menu styling */
+.context-menu {
+  @apply bg-ui-panel border border-finder-border-dark;
+  backdrop-filter: blur(20px);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+}
+
+/* Breadcrumb styling */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: #666;
+}
+
+.breadcrumb-item {
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.breadcrumb-item:hover {
+  @apply bg-finder-hover;
+}
+
+/* Input field styling for rename */
+.rename-input {
+  outline: none;
+  border: 2px solid #006FEE;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  background: white;
+}
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #999;
+}
+
+/* Loading spinner */
+.loading-spinner {
+  border: 2px solid rgba(0, 111, 238, 0.2);
+  border-top: 2px solid #006FEE;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Modal overlay */
+.modal-overlay {
+  @apply bg-ui-backdrop;
+  backdrop-filter: blur(4px);
+}
+
+/* Sparkles animation for AI panel */
+@keyframes sparkle {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.sparkle {
+  animation: sparkle 2s ease-in-out infinite;
+}
+
+/* Drag and drop visual feedback */
+.drag-over {
+  @apply bg-finder-selected;
+  outline: 2px dashed #006FEE;
+  outline-offset: -2px;
+}
+
+/* File preview panel */
+.preview-panel {
+  @apply bg-white border-l border-finder-border-dark;
+}
