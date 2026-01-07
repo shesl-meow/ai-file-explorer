@@ -47,6 +47,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Claude Agent SDK
   invokeClaudeAgent: (prompt: string) => ipcRenderer.invoke('invoke-claude-agent', prompt),
   
+  // AI Settings
+  saveAISettings: (settings: unknown) => ipcRenderer.invoke('save-ai-settings', settings),
+  getAISettings: () => ipcRenderer.invoke('get-ai-settings'),
+  
   // Event listeners
   onNewTab: (callback: () => void) => {
     const handler = () => callback();

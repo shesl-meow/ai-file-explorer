@@ -1,3 +1,6 @@
+// Re-export shared types
+export type { AISettings, NetworkConnection, BehaviorRecord, BehaviorType } from '../../shared/types';
+
 // File item interface
 export interface FileItem {
   name: string;
@@ -20,35 +23,17 @@ export interface Tab {
   title: string;
 }
 
-// Behavior types for AI tracking
-export type BehaviorType = 
-  | 'switch-window'
-  | 'select-file'
-  | 'change-directory'
-  | 'delete-file'
-  | 'create-file'
-  | 'move-file'
-  | 'rename-file'
-  | 'create-folder';
-
-// Behavior record
-export interface BehaviorRecord {
-  type: BehaviorType;
-  timestamp: number;
-  details: {
-    path?: string;
-    oldPath?: string;
-    newPath?: string;
-    fileName?: string;
-  };
-  windowId?: number;
-}
+// AI Prompt status
+export type AIPromptStatus = 'init' | 'executing' | 'rejected' | 'executed';
 
 // AI Prompt suggestion
 export interface AIPrompt {
   id: string;
   content: string;
   timestamp: number;
+  status: AIPromptStatus;
+  result?: string;
+  error?: string;
 }
 
 // Connection info for FTP/SMB
@@ -59,16 +44,6 @@ export interface ConnectionInfo {
   username?: string;
   password?: string;
   path?: string;
-}
-
-// Network connection (saved)
-export interface NetworkConnection {
-  id: string;
-  name: string;
-  protocol: string;
-  host: string;
-  port: string;
-  path: string;
 }
 
 // Sort configuration
@@ -117,6 +92,10 @@ export interface ElectronAPI {
   
   // Claude Agent SDK
   invokeClaudeAgent: (prompt: string) => Promise<{ success: boolean; data?: string; error?: string }>;
+  
+  // AI Settings
+  saveAISettings: (settings: AISettings) => Promise<{ success: boolean }>;
+  getAISettings: () => Promise<AISettings | null>;
   
   onNewTab: (callback: () => void) => () => void;
   onCreateFolder: (callback: () => void) => () => void;

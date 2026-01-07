@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, SortConfig, NetworkConnection } from '../types';
+import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings } from '../types';
 
 // Behavior to prompt function (placeholder)
 function behaviorListToPrompt(_behaviors: BehaviorRecord[]): string {
@@ -35,6 +35,10 @@ interface FileStore {
   // Network connections
   networkConnections: NetworkConnection[];
   
+  // AI Settings
+  aiSettings: AISettings | null;
+  showAISettingsModal: boolean;
+  
   // Modals
   showConnectModal: boolean;
   showCreateFolderModal: boolean;
@@ -69,6 +73,7 @@ interface FileStore {
   setBehaviors: (behaviors: BehaviorRecord[]) => void;
   getAIPrompt: () => string;
   removeAIPrompt: (promptId: string) => void;
+  updateAIPromptStatus: (promptId: string, status: AIPromptStatus, result?: string, error?: string) => void;
   
   // Network connections
   setNetworkConnections: (connections: NetworkConnection[]) => void;
@@ -79,6 +84,12 @@ interface FileStore {
   setShowCreateFolderModal: (show: boolean) => void;
   setShowCreateFileModal: (show: boolean) => void;
   setRenamingItem: (item: FileItem | null) => void;
+  
+  // AI Settings
+  setAISettings: (settings: AISettings | null) => void;
+  setShowAISettingsModal: (show: boolean) => void;
+  saveAISettings: (settings: AISettings) => Promise<void>;
+  loadAISettings: () => Promise<void>;
   
   // File operations with cross-window notification
   refreshCurrentDirectory: () => Promise<void>;
@@ -107,6 +118,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
   aiPrompts: [],
   
   networkConnections: [],
+  
+  aiSettings: null,
+  showAISettingsModal: false,
   
   showConnectModal: false,
   showCreateFolderModal: false,
@@ -227,11 +241,12 @@ export const useFileStore = create<FileStore>((set, get) => ({
       id: `prompt-${Date.now()}`,
       content: prompt,
       timestamp: Date.now(),
+      status: 'init',
     };
-    
+
     set((state) => ({
       behaviors,
-      aiPrompts: [...state.aiPrompts.slice(-4), newPrompt],
+      aiPrompts: [...state.aiPrompts.slice(-50), newPrompt],
     }));
   },
   
@@ -242,6 +257,14 @@ export const useFileStore = create<FileStore>((set, get) => ({
   
   removeAIPrompt: (promptId) => set((state) => ({
     aiPrompts: state.aiPrompts.filter(p => p.id !== promptId),
+  })),
+  
+  updateAIPromptStatus: (promptId, status, result, error) => set((state) => ({
+    aiPrompts: state.aiPrompts.map(p => 
+      p.id === promptId 
+        ? { ...p, status, result, error }
+        : p
+    ),
   })),
   
   // Network connections
@@ -259,6 +282,20 @@ export const useFileStore = create<FileStore>((set, get) => ({
   setShowCreateFolderModal: (show) => set({ showCreateFolderModal: show }),
   setShowCreateFileModal: (show) => set({ showCreateFileModal: show }),
   setRenamingItem: (item) => set({ renamingItem: item }),
+  
+  // AI Settings
+  setAISettings: (settings) => set({ aiSettings: settings }),
+  setShowAISettingsModal: (show) => set({ showAISettingsModal: show }),
+  
+  saveAISettings: async (settings) => {
+    await window.electronAPI.saveAISettings(settings);
+    set({ aiSettings: settings });
+  },
+  
+  loadAISettings: async () => {
+    const settings = await window.electronAPI.getAISettings();
+    set({ aiSettings: settings });
+  },
   
   refreshCurrentDirectory: async () => {
     const { currentPath, setFiles, setLoading } = get();

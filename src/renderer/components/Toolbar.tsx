@@ -14,6 +14,37 @@ import {
 } from 'lucide-react';
 import { Breadcrumb } from './Breadcrumb';
 
+// macOS 风格的 Tooltip 样式配置
+const tooltipProps = {
+  delay: 400,
+  closeDelay: 0,
+  classNames: {
+    base: "before:bg-transparent",
+    content: [
+      "py-1.5 px-2.5 rounded-lg",
+      "text-xs font-medium",
+      "bg-zinc-800/95 text-white",
+      "shadow-lg shadow-black/20",
+      "backdrop-blur-md",
+      "border border-white/10",
+    ].join(" "),
+  },
+  motionProps: {
+    variants: {
+      exit: {
+        opacity: 0,
+        scale: 0.95,
+        transition: { duration: 0.1, ease: "easeIn" }
+      },
+      enter: {
+        opacity: 1,
+        scale: 1,
+        transition: { duration: 0.15, ease: "easeOut" }
+      },
+    },
+  },
+};
+
 export function Toolbar() {
   const {
     viewMode,
@@ -46,7 +77,7 @@ export function Toolbar() {
       {/* Navigation buttons */}
       <div className="flex items-center gap-2">
         <ButtonGroup size="sm" variant="flat">
-          <Tooltip content="后退" delay={500}>
+          <Tooltip content="后退" {...tooltipProps}>
             <Button
               isIconOnly
               isDisabled={!canNavigateBack()}
@@ -56,7 +87,7 @@ export function Toolbar() {
               <ChevronLeft size={16} />
             </Button>
           </Tooltip>
-          <Tooltip content="前进" delay={500}>
+          <Tooltip content="前进" {...tooltipProps}>
             <Button
               isIconOnly
               isDisabled={!canNavigateForward()}
@@ -76,7 +107,7 @@ export function Toolbar() {
       <div className="flex items-center gap-2">
         {/* Create buttons */}
         <ButtonGroup size="sm" variant="flat">
-          <Tooltip content="新建文件夹" delay={500}>
+          <Tooltip content="新建文件夹" {...tooltipProps}>
             <Button
               isIconOnly
               onPress={() => setShowCreateFolderModal(true)}
@@ -85,7 +116,7 @@ export function Toolbar() {
               <FolderPlus size={16} />
             </Button>
           </Tooltip>
-          <Tooltip content="新建文件" delay={500}>
+          <Tooltip content="新建文件" {...tooltipProps}>
             <Button
               isIconOnly
               onPress={() => setShowCreateFileModal(true)}
@@ -97,7 +128,7 @@ export function Toolbar() {
         </ButtonGroup>
 
         {/* Refresh button */}
-        <Tooltip content="刷新" delay={500}>
+        <Tooltip content="刷新" {...tooltipProps}>
           <Button
             isIconOnly
             size="sm"
@@ -110,7 +141,7 @@ export function Toolbar() {
         </Tooltip>
 
         {/* Hidden files toggle */}
-        <Tooltip content={showHiddenFiles ? '隐藏隐藏文件' : '显示隐藏文件'} delay={500}>
+        <Tooltip content={showHiddenFiles ? '隐藏隐藏文件' : '显示隐藏文件'} {...tooltipProps}>
           <Button
             isIconOnly
             size="sm"
@@ -125,7 +156,7 @@ export function Toolbar() {
 
         {/* View mode buttons */}
         <ButtonGroup size="sm" variant="flat">
-          <Tooltip content="图标视图" delay={500}>
+          <Tooltip content="图标视图" {...tooltipProps}>
             <Button
               isIconOnly
               color={viewMode === 'icons' ? 'primary' : 'default'}
@@ -136,7 +167,7 @@ export function Toolbar() {
               <LayoutGrid size={16} />
             </Button>
           </Tooltip>
-          <Tooltip content="列表视图" delay={500}>
+          <Tooltip content="列表视图" {...tooltipProps}>
             <Button
               isIconOnly
               color={viewMode === 'list' ? 'primary' : 'default'}
@@ -147,7 +178,7 @@ export function Toolbar() {
               <List size={16} />
             </Button>
           </Tooltip>
-          <Tooltip content="分栏视图" delay={500}>
+          <Tooltip content="分栏视图" {...tooltipProps}>
             <Button
               isIconOnly
               color={viewMode === 'columns' ? 'primary' : 'default'}

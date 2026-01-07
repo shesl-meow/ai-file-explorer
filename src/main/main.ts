@@ -2,48 +2,57 @@ import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
-import * as dotenv from 'dotenv';
+import type { AISettings, NetworkConnection, BehaviorRecord } from '../shared/types';
 
-// Load environment variables from .env file
-dotenv.config();
+// Dynamic import for ESM modules
+// Use Function constructor to bypass TypeScript's compilation of dynamic import to require()
+// eslint-disable-next-line @typescript-eslint/no-implied-eval
+const importDynamic = new Function('modulePath', 'return import(modulePath)');
 
-// Dynamic import for ESM module (Claude Agent SDK)
+// Claude Agent SDK
 type QueryFunction = typeof import('@anthropic-ai/claude-agent-sdk').query;
 let queryFn: QueryFunction | null = null;
 
 async function loadClaudeAgentSDK(): Promise<QueryFunction> {
   if (!queryFn) {
-    const sdk = await import('@anthropic-ai/claude-agent-sdk');
+    const sdk = await importDynamic('@anthropic-ai/claude-agent-sdk');
     queryFn = sdk.query;
   }
-  return queryFn;
+  return queryFn!;
+}
+
+// electron-store instance (ESM module, lazy loaded)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let electronStore: any = null;
+
+async function getStore(): Promise<{ get: (key: string) => AISettings; set: (key: string, value: AISettings) => void }> {
+  if (!electronStore) {
+    const StoreModule = await importDynamic('electron-store');
+    const Store = StoreModule.default;
+    electronStore = new Store({
+      name: 'settings',
+      defaults: {
+        aiSettings: {
+          baseUrl: '',
+          apiKey: '',
+          modelName: '',
+        },
+      },
+    });
+  }
+  return electronStore;
 }
 
 // Keep a global reference of windows
 const windows: BrowserWindow[] = [];
 
 // Global behavior tracking (shared across windows)
-interface BehaviorRecord {
-  type: string;
-  timestamp: number;
-  details: Record<string, unknown>;
-  windowId?: number;
-}
-
 let globalBehaviors: BehaviorRecord[] = [];
 const BEHAVIOR_WINDOW_SIZE = 10;
 
 // Network connections storage
-interface NetworkConnection {
-  id: string;
-  name: string;
-  protocol: string;
-  host: string;
-  port: string;
-  path: string;
-}
-
 let savedConnections: NetworkConnection[] = [];
+
 
 function addGlobalBehavior(behavior: BehaviorRecord) {
   globalBehaviors.push(behavior);
@@ -307,7 +316,18 @@ function createMenu(): void {
   Menu.setApplicationMenu(menu);
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // Log loaded AI settings (electron-store auto-loads from file)
+  const store = await getStore();
+  const aiSettings = store.get('aiSettings');
+  if (aiSettings.baseUrl) {
+    console.log('AI Settings loaded:', {
+      baseUrl: aiSettings.baseUrl,
+      apiKey: aiSettings.apiKey ? '***' : '(empty)',
+      modelName: aiSettings.modelName,
+    });
+  }
+
   createMenu();
   createWindow();
 
@@ -577,6 +597,33 @@ ipcMain.handle('get-network-connections', () => {
   return savedConnections;
 });
 
+// AI Settings management
+ipcMain.handle('save-ai-settings', async (_, settings: AISettings) => {
+  try {
+    const store = await getStore();
+    store.set('aiSettings', settings);
+    console.log('AI Settings saved:', {
+      baseUrl: settings.baseUrl,
+      apiKey: settings.apiKey ? '***' : '(empty)',
+      modelName: settings.modelName,
+    });
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to save AI settings:', error);
+    return { success: false };
+  }
+});
+
+ipcMain.handle('get-ai-settings', async () => {
+  const store = await getStore();
+  const settings = store.get('aiSettings');
+  // Return null if settings are empty (not configured)
+  if (!settings.baseUrl && !settings.apiKey && !settings.modelName) {
+    return null;
+  }
+  return settings;
+});
+
 // Notify other windows about file changes (for cross-window drag/drop)
 ipcMain.handle('notify-file-change', async (event, changedPath: string) => {
   const sourceWindow = BrowserWindow.fromWebContents(event.sender);
@@ -593,25 +640,25 @@ ipcMain.handle('notify-file-change', async (event, changedPath: string) => {
 // Claude Agent SDK integration
 ipcMain.handle('invoke-claude-agent', async (_, prompt: string) => {
   try {
-    const baseUrl = process.env.BASE_URL;
-    const apiKey = process.env.API_KEY;
-    const modelName = process.env.MODEL_NAME;
+    // Get AI settings from store
+    const store = await getStore();
+    const aiSettings = store.get('aiSettings');
+    const baseUrl = aiSettings?.baseUrl;
+    const apiKey = aiSettings?.apiKey;
+    const modelName = aiSettings?.modelName;
+
+    console.log('Using AI settings:', {
+      baseUrl,
+      apiKey: apiKey ? '***' : '(empty)',
+      modelName,
+    });
 
     if (!baseUrl || !apiKey || !modelName) {
       return {
         success: false,
-        error: 'Missing environment variables: BASE_URL, API_KEY, or MODEL_NAME'
+        error: 'Missing AI settings: BASE_URL, API_KEY, or MODEL_NAME. Please configure in AI Settings.'
       };
     }
-
-    // Set environment variables for claude-code-router compatibility
-    // When using OpenAI-style API via claude-code-router:
-    // - ANTHROPIC_API_KEY should be empty string
-    // - ANTHROPIC_AUTH_TOKEN should contain the actual API key
-    // - ANTHROPIC_BASE_URL should point to the router endpoint
-    process.env.ANTHROPIC_BASE_URL = baseUrl;
-    process.env.ANTHROPIC_API_KEY = '';
-    process.env.ANTHROPIC_AUTH_TOKEN = apiKey;
 
     // Load SDK dynamically (ESM module)
     const query = await loadClaudeAgentSDK();
@@ -619,6 +666,11 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string) => {
     const messages: string[] = [];
     
     // Execute the query using Claude Agent SDK
+    // Pass environment variables to the subprocess for claude-code-router compatibility
+    // When using OpenAI-style API via claude-code-router:
+    // - ANTHROPIC_API_KEY should be empty string
+    // - ANTHROPIC_AUTH_TOKEN should contain the actual API key
+    // - ANTHROPIC_BASE_URL should point to the router endpoint
     const queryIterator = query({
       prompt,
       options: {
