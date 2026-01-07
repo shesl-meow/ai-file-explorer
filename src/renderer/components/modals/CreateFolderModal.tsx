@@ -1,14 +1,6 @@
 import { useState } from 'react';
 import { useFileStore } from '../../store/useFileStore';
-import {
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  Button,
-  Input,
-} from '@heroui/react';
+import { Modal, ModalContent } from '@heroui/react';
 import { FolderPlus } from 'lucide-react';
 
 export function CreateFolderModal() {
@@ -86,42 +78,55 @@ export function CreateFolderModal() {
       onOpenChange={(open) => {
         if (!open) handleClose();
       }}
-      size="sm"
+      portalContainer={document.body}
+      hideCloseButton
+      classNames={{
+        wrapper: "modal-wrapper-fix",
+        backdrop: "modal-backdrop-fix",
+        base: "modal-base-fix",
+      }}
     >
       <ModalContent>
         {() => (
           <>
-            <ModalHeader className="flex items-center gap-2">
-              <FolderPlus size={20} className="text-primary" />
+            <div className="modal-header-fix">
+              <FolderPlus size={20} className="text-[#006FEE]" />
               新建文件夹
-            </ModalHeader>
-            <ModalBody>
-              <Input
-                label="文件夹名称"
-                placeholder="未命名文件夹"
-                value={folderName}
-                onChange={(e) => {
-                  setFolderName(e.target.value);
-                  setError('');
-                }}
-                onKeyDown={handleKeyDown}
-                autoFocus
-                isInvalid={!!error}
-                errorMessage={error}
-              />
-            </ModalBody>
-            <ModalFooter>
-              <Button variant="flat" onPress={handleClose}>
-                取消
-              </Button>
-              <Button 
-                color="primary" 
-                onPress={handleCreate}
-                isLoading={loading}
+            </div>
+            <div className="modal-body-fix">
+              <div className="modal-input-fix">
+                <label>文件夹名称</label>
+                <input
+                  type="text"
+                  placeholder="未命名文件夹"
+                  value={folderName}
+                  onChange={(e) => {
+                    setFolderName(e.target.value);
+                    setError('');
+                  }}
+                  onKeyDown={handleKeyDown}
+                  autoFocus
+                />
+                {error && (
+                  <p className="text-red-500 text-xs mt-1">{error}</p>
+                )}
+              </div>
+            </div>
+            <div className="modal-footer-fix">
+              <button 
+                className="modal-btn modal-btn-secondary"
+                onClick={handleClose}
               >
-                创建
-              </Button>
-            </ModalFooter>
+                取消
+              </button>
+              <button 
+                className="modal-btn modal-btn-primary"
+                onClick={handleCreate}
+                disabled={loading}
+              >
+                {loading ? '创建中...' : '创建'}
+              </button>
+            </div>
           </>
         )}
       </ModalContent>

@@ -44,6 +44,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Cross-window communication
   notifyFileChange: (changedPath: string) => ipcRenderer.invoke('notify-file-change', changedPath),
   
+  // Claude Agent SDK
+  invokeClaudeAgent: (prompt: string) => ipcRenderer.invoke('invoke-claude-agent', prompt),
+  
   // Event listeners
   onNewTab: (callback: () => void) => {
     const handler = () => callback();

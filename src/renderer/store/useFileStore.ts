@@ -68,6 +68,7 @@ interface FileStore {
   recordBehavior: (type: BehaviorType, details: BehaviorRecord['details']) => Promise<void>;
   setBehaviors: (behaviors: BehaviorRecord[]) => void;
   getAIPrompt: () => string;
+  removeAIPrompt: (promptId: string) => void;
   
   // Network connections
   setNetworkConnections: (connections: NetworkConnection[]) => void;
@@ -238,6 +239,10 @@ export const useFileStore = create<FileStore>((set, get) => ({
     const { behaviors } = get();
     return behaviorListToPrompt(behaviors);
   },
+  
+  removeAIPrompt: (promptId) => set((state) => ({
+    aiPrompts: state.aiPrompts.filter(p => p.id !== promptId),
+  })),
   
   // Network connections
   setNetworkConnections: (connections) => set({ networkConnections: connections }),

@@ -177,6 +177,141 @@
   backdrop-filter: blur(4px);
 }
 
+/* ============================================
+   Fix HeroUI Modal/Overlay visibility 
+   Critical for Electron apps - using custom classes
+   ============================================ */
+
+/* Custom modal wrapper class */
+.modal-wrapper-fix {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 50 !important;
+}
+
+/* Custom modal backdrop class */
+.modal-backdrop-fix {
+  position: fixed !important;
+  inset: 0 !important;
+  background-color: rgba(0, 0, 0, 0.5) !important;
+  z-index: -1 !important;
+}
+
+/* Custom modal base class */
+.modal-base-fix {
+  position: relative !important;
+  z-index: 1 !important;
+  max-width: 24rem !important;
+  width: 100% !important;
+  margin: 1rem !important;
+  background: white !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+  overflow: hidden !important;
+}
+
+/* Medium modal size */
+.modal-base-fix-md {
+  max-width: 28rem !important;
+}
+
+/* Modal header styling */
+.modal-header-fix {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  padding: 1rem 1.25rem !important;
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Modal body styling */
+.modal-body-fix {
+  padding: 1.25rem !important;
+}
+
+/* Modal footer styling */
+.modal-footer-fix {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 0.5rem !important;
+  padding: 0.75rem 1.25rem !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
+  background: rgba(0, 0, 0, 0.02) !important;
+}
+
+/* Custom input styling for modal */
+.modal-input-fix {
+  width: 100% !important;
+}
+
+.modal-input-fix label {
+  display: block !important;
+  margin-bottom: 0.5rem !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  color: #374151 !important;
+}
+
+.modal-input-fix input {
+  width: 100% !important;
+  padding: 0.625rem 0.75rem !important;
+  font-size: 0.875rem !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 0.5rem !important;
+  background: white !important;
+  transition: border-color 0.15s, box-shadow 0.15s !important;
+}
+
+.modal-input-fix input:focus {
+  outline: none !important;
+  border-color: #006FEE !important;
+  box-shadow: 0 0 0 3px rgba(0, 111, 238, 0.1) !important;
+}
+
+.modal-input-fix input::placeholder {
+  color: #9ca3af !important;
+}
+
+/* Modal button styling */
+.modal-btn {
+  padding: 0.5rem 1rem !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  border-radius: 0.5rem !important;
+  cursor: pointer !important;
+  transition: all 0.15s !important;
+}
+
+.modal-btn-secondary {
+  background: #f3f4f6 !important;
+  color: #374151 !important;
+  border: none !important;
+}
+
+.modal-btn-secondary:hover {
+  background: #e5e7eb !important;
+}
+
+.modal-btn-primary {
+  background: #006FEE !important;
+  color: white !important;
+  border: none !important;
+}
+
+.modal-btn-primary:hover {
+  background: #005bc4 !important;
+}
+
+.modal-btn-primary:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+}
+
 /* Sparkles animation for AI panel */
 @keyframes sparkle {
   0%, 100% {

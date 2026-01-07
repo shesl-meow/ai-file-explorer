@@ -115,6 +115,9 @@ export interface ElectronAPI {
   // Cross-window communication
   notifyFileChange: (changedPath: string) => Promise<{ success: boolean }>;
   
+  // Claude Agent SDK
+  invokeClaudeAgent: (prompt: string) => Promise<{ success: boolean; data?: string; error?: string }>;
+  
   onNewTab: (callback: () => void) => () => void;
   onCreateFolder: (callback: () => void) => () => void;
   onCreateFile: (callback: () => void) => () => void;

@@ -1,14 +1,36 @@
+import { useState } from 'react';
 import { useFileStore } from '../store/useFileStore';
 import { Button } from '@heroui/react';
-import { Sparkles, Check, X } from 'lucide-react';
+import { Sparkles, Check, X, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export function AIPanel() {
-  const { aiPrompts, behaviors } = useFileStore();
+  const { aiPrompts, behaviors, removeAIPrompt } = useFileStore();
+  const [loadingPromptId, setLoadingPromptId] = useState<string | null>(null);
 
-  const handleAccept = (promptId: string) => {
-    // Placeholder - AI accept action
-    console.log('Accepted prompt:', promptId);
+  const handleAccept = async (promptId: string) => {
+    console.log('handleAccept: ', promptId);
+    const prompt = aiPrompts.find(p => p.id === promptId);
+    if (!prompt) return;
+    
+    setLoadingPromptId(promptId);
+    
+    try {
+      // Call Claude Agent SDK via IPC
+      const result = await window.electronAPI.invokeClaudeAgent(prompt.content);
+      
+      if (result.success) {
+        console.log('Claude response:', result.data);
+        // Remove the prompt after successful execution
+        removeAIPrompt(promptId);
+      } else {
+        console.error('Claude Agent error:', result.error);
+      }
+    } catch (error) {
+      console.error('Failed to invoke Claude Agent:', error);
+    } finally {
+      setLoadingPromptId(null);
+    }
   };
 
   const handleReject = (promptId: string) => {
@@ -68,16 +90,22 @@ export function AIPanel() {
                     color="primary"
                     variant="flat"
                     onPress={() => handleAccept(prompt.id)}
+                    isDisabled={loadingPromptId !== null}
                     className="flex-1 min-w-0"
                   >
-                    <Check size={14} className="flex-shrink-0 mr-1" style={{ display: 'flex' }} />
-                    <span>接受</span>
+                    {loadingPromptId === prompt.id ? (
+                      <Loader2 size={14} className="flex-shrink-0 mr-1 animate-spin" style={{ display: 'flex' }} />
+                    ) : (
+                      <Check size={14} className="flex-shrink-0 mr-1" style={{ display: 'flex' }} />
+                    )}
+                    <span>{loadingPromptId === prompt.id ? '执行中...' : '接受'}</span>
                   </Button>
                   <Button
                     size="sm"
                     color="default"
                     variant="flat"
                     onPress={() => handleReject(prompt.id)}
+                    isDisabled={loadingPromptId !== null}
                     className="flex-1 min-w-0"
                   >
                     <X size={14} className="flex-shrink-0 mr-1" style={{ display: 'flex' }} />

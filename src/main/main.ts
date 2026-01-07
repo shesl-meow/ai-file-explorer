@@ -2,6 +2,22 @@ import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import * as dotenv from 'dotenv';
+
+// Load environment variables from .env file
+dotenv.config();
+
+// Dynamic import for ESM module (Claude Agent SDK)
+type QueryFunction = typeof import('@anthropic-ai/claude-agent-sdk').query;
+let queryFn: QueryFunction | null = null;
+
+async function loadClaudeAgentSDK(): Promise<QueryFunction> {
+  if (!queryFn) {
+    const sdk = await import('@anthropic-ai/claude-agent-sdk');
+    queryFn = sdk.query;
+  }
+  return queryFn;
+}
 
 // Keep a global reference of windows
 const windows: BrowserWindow[] = [];
@@ -572,4 +588,81 @@ ipcMain.handle('notify-file-change', async (event, changedPath: string) => {
   });
   
   return { success: true };
+});
+
+// Claude Agent SDK integration
+ipcMain.handle('invoke-claude-agent', async (_, prompt: string) => {
+  try {
+    const baseUrl = process.env.BASE_URL;
+    const apiKey = process.env.API_KEY;
+    const modelName = process.env.MODEL_NAME;
+
+    if (!baseUrl || !apiKey || !modelName) {
+      return {
+        success: false,
+        error: 'Missing environment variables: BASE_URL, API_KEY, or MODEL_NAME'
+      };
+    }
+
+    // Set environment variables for claude-code-router compatibility
+    // When using OpenAI-style API via claude-code-router:
+    // - ANTHROPIC_API_KEY should be empty string
+    // - ANTHROPIC_AUTH_TOKEN should contain the actual API key
+    // - ANTHROPIC_BASE_URL should point to the router endpoint
+    process.env.ANTHROPIC_BASE_URL = baseUrl;
+    process.env.ANTHROPIC_API_KEY = '';
+    process.env.ANTHROPIC_AUTH_TOKEN = apiKey;
+
+    // Load SDK dynamically (ESM module)
+    const query = await loadClaudeAgentSDK();
+
+    const messages: string[] = [];
+    
+    // Execute the query using Claude Agent SDK
+    const queryIterator = query({
+      prompt,
+      options: {
+        model: modelName,
+        cwd: os.homedir(),
+        permissionMode: 'bypassPermissions',
+        allowDangerouslySkipPermissions: true,
+        maxTurns: 5,
+        // Pass environment variables to the subprocess for claude-code-router compatibility
+        env: {
+          ...process.env,
+          ANTHROPIC_BASE_URL: baseUrl,
+          ANTHROPIC_API_KEY: '',
+          ANTHROPIC_AUTH_TOKEN: apiKey,
+        },
+      }
+    });
+
+    // Collect all messages from the async generator
+    for await (const message of queryIterator) {
+      if (message.type === 'assistant') {
+        // Extract text content from assistant message
+        const content = message.message.content;
+        if (Array.isArray(content)) {
+          for (const block of content) {
+            if ('text' in block && typeof block.text === 'string') {
+              messages.push(block.text);
+            }
+          }
+        }
+      } else if (message.type === 'result') {
+        if (message.subtype === 'success' && message.result) {
+          messages.push(message.result);
+        }
+      }
+    }
+
+    return {
+      success: true,
+      data: messages.join('\n')
+    };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Claude Agent SDK error:', error);
+    return { success: false, error: errorMessage };
+  }
 });
