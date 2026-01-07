@@ -8,7 +8,6 @@ import {
   Copy,
   Scissors,
   Clipboard,
-  ExternalLink,
   FolderSearch,
 } from 'lucide-react';
 

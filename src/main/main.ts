@@ -556,10 +556,6 @@ ipcMain.handle('record-global-behavior', async (event, behavior: BehaviorRecord)
   return { success: true };
 });
 
-ipcMain.handle('get-global-behaviors', () => {
-  return globalBehaviors;
-});
-
 // Network connections management
 ipcMain.handle('save-network-connection', async (_, connection: NetworkConnection) => {
   // Check if connection already exists

@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings } from '../types';
-
-// Behavior to prompt function (placeholder)
-function behaviorListToPrompt(_behaviors: BehaviorRecord[]): string {
-  return 'AI助手placeholder';
-}
+import { pushBehaviors, connectQueueToStore } from '../services/behaviorPromptService';
 
 interface FileStore {
   // Current state
@@ -70,8 +66,8 @@ interface FileStore {
   canNavigateForward: () => boolean;
   
   recordBehavior: (type: BehaviorType, details: BehaviorRecord['details']) => Promise<void>;
-  setBehaviors: (behaviors: BehaviorRecord[]) => void;
-  getAIPrompt: () => string;
+  setBehaviors: (behaviors: BehaviorRecord[]) => Promise<void>;
+  addAIPrompt: (prompt: AIPrompt) => void;
   removeAIPrompt: (promptId: string) => void;
   updateAIPromptStatus: (promptId: string, status: AIPromptStatus, result?: string, error?: string) => void;
   
@@ -234,26 +230,18 @@ export const useFileStore = create<FileStore>((set, get) => ({
     await window.electronAPI.recordGlobalBehavior(newBehavior);
   },
   
-  setBehaviors: (behaviors) => {
-    // Generate AI prompt from behaviors
-    const prompt = behaviorListToPrompt(behaviors);
-    const newPrompt: AIPrompt = {
-      id: `prompt-${Date.now()}`,
-      content: prompt,
-      timestamp: Date.now(),
-      status: 'init',
-    };
-
-    set((state) => ({
-      behaviors,
-      aiPrompts: [...state.aiPrompts.slice(-50), newPrompt],
-    }));
+  setBehaviors: async (behaviors) => {
+    // Update behaviors state immediately
+    set({ behaviors });
+    
+    // Push to queue (producer pattern - fire and forget)
+    // The consumer will handle prompt generation and state updates
+    pushBehaviors(behaviors);
   },
   
-  getAIPrompt: () => {
-    const { behaviors } = get();
-    return behaviorListToPrompt(behaviors);
-  },
+  addAIPrompt: (prompt) => set((state) => ({
+    aiPrompts: [...state.aiPrompts.slice(-50), prompt],
+  })),
   
   removeAIPrompt: (promptId) => set((state) => ({
     aiPrompts: state.aiPrompts.filter(p => p.id !== promptId),
@@ -309,3 +297,11 @@ export const useFileStore = create<FileStore>((set, get) => ({
     setLoading(false);
   },
 }));
+
+// Connect the behavior prompt queue to the store
+// This allows the consumer to update state directly without callbacks
+connectQueueToStore({
+  getAIPrompts: () => useFileStore.getState().aiPrompts,
+  addAIPrompt: (prompt) => useFileStore.getState().addAIPrompt(prompt),
+  updateBehaviors: (behaviors) => useFileStore.setState({ behaviors }),
+});

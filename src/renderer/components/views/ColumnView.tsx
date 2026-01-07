@@ -55,10 +55,10 @@ export function ColumnView({ files }: ColumnViewProps) {
       if (result.success && result.data) {
         let filtered = result.data;
         if (!showHiddenFiles) {
-          filtered = filtered.filter(f => !f.name.startsWith('.'));
+          filtered = filtered.filter((f: FileItem) => !f.name.startsWith('.'));
         }
         // Sort files
-        filtered.sort((a, b) => {
+        filtered.sort((a: FileItem, b: FileItem) => {
           if (a.isDirectory !== b.isDirectory) {
             return a.isDirectory ? -1 : 1;
           }

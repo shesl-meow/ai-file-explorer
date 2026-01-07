@@ -40,10 +40,6 @@ export default function App() {
       addTab(initialTab);
       navigateTo(homeDir);
       
-      // Load initial data
-      const behaviors = await window.electronAPI.getGlobalBehaviors();
-      setBehaviors(behaviors);
-      
       const connections = await window.electronAPI.getNetworkConnections();
       setNetworkConnections(connections);
     };
@@ -74,7 +70,7 @@ export default function App() {
       setShowConnectModal(true);
     });
 
-    const unsubSetView = window.electronAPI.onSetView((view) => {
+    const unsubSetView = window.electronAPI.onSetView((view: string) => {
       setViewMode(view as ViewMode);
     });
 
@@ -86,27 +82,27 @@ export default function App() {
       navigateForward();
     });
 
-    const unsubNavigateTo = window.electronAPI.onNavigateTo((path) => {
+    const unsubNavigateTo = window.electronAPI.onNavigateTo((path: string) => {
       navigateTo(path);
     });
 
     // Window ID listener
-    const unsubWindowId = window.electronAPI.onWindowId((id) => {
+    const unsubWindowId = window.electronAPI.onWindowId((id: number) => {
       setWindowId(id);
     });
 
     // Global behaviors listener (shared across windows)
-    const unsubGlobalBehaviors = window.electronAPI.onGlobalBehaviorsUpdated((behaviors) => {
-      setBehaviors(behaviors as BehaviorRecord[]);
+    const unsubGlobalBehaviors = window.electronAPI.onGlobalBehaviorsUpdated(async (behaviors: BehaviorRecord[]) => {
+      await setBehaviors(behaviors);
     });
 
     // Network connections listener
-    const unsubNetworkConnections = window.electronAPI.onNetworkConnectionsUpdated((connections) => {
-      setNetworkConnections(connections as NetworkConnection[]);
+    const unsubNetworkConnections = window.electronAPI.onNetworkConnectionsUpdated((connections: NetworkConnection[]) => {
+      setNetworkConnections(connections);
     });
 
     // Files changed listener (for cross-window updates)
-    const unsubFilesChanged = window.electronAPI.onFilesChanged((changedPath) => {
+    const unsubFilesChanged = window.electronAPI.onFilesChanged((changedPath: string) => {
       // Refresh if the changed path is the current directory or its parent
       if (currentPath === changedPath || currentPath.startsWith(changedPath + '/')) {
         refreshCurrentDirectory();

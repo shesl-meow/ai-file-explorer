@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
+import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings } from '../shared/types';
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
@@ -33,11 +34,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getDrives: () => ipcRenderer.invoke('get-drives'),
   
   // Global behavior tracking
-  recordGlobalBehavior: (behavior: unknown) => ipcRenderer.invoke('record-global-behavior', behavior),
-  getGlobalBehaviors: () => ipcRenderer.invoke('get-global-behaviors'),
+  recordGlobalBehavior: (behavior: BehaviorRecord) => ipcRenderer.invoke('record-global-behavior', behavior),
   
   // Network connections
-  saveNetworkConnection: (connection: unknown) => ipcRenderer.invoke('save-network-connection', connection),
+  saveNetworkConnection: (connection: NetworkConnection) => ipcRenderer.invoke('save-network-connection', connection),
   removeNetworkConnection: (connectionId: string) => ipcRenderer.invoke('remove-network-connection', connectionId),
   getNetworkConnections: () => ipcRenderer.invoke('get-network-connections'),
   
@@ -48,7 +48,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   invokeClaudeAgent: (prompt: string) => ipcRenderer.invoke('invoke-claude-agent', prompt),
   
   // AI Settings
-  saveAISettings: (settings: unknown) => ipcRenderer.invoke('save-ai-settings', settings),
+  saveAISettings: (settings: AISettings) => ipcRenderer.invoke('save-ai-settings', settings),
   getAISettings: () => ipcRenderer.invoke('get-ai-settings'),
   
   // Event listeners
@@ -97,13 +97,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('window-id', handler);
     return () => ipcRenderer.removeListener('window-id', handler);
   },
-  onGlobalBehaviorsUpdated: (callback: (behaviors: unknown[]) => void) => {
-    const handler = (_: IpcRendererEvent, behaviors: unknown[]) => callback(behaviors);
+  onGlobalBehaviorsUpdated: (callback: (behaviors: BehaviorRecord[]) => void) => {
+    const handler = (_: IpcRendererEvent, behaviors: BehaviorRecord[]) => callback(behaviors);
     ipcRenderer.on('global-behaviors-updated', handler);
     return () => ipcRenderer.removeListener('global-behaviors-updated', handler);
   },
-  onNetworkConnectionsUpdated: (callback: (connections: unknown[]) => void) => {
-    const handler = (_: IpcRendererEvent, connections: unknown[]) => callback(connections);
+  onNetworkConnectionsUpdated: (callback: (connections: NetworkConnection[]) => void) => {
+    const handler = (_: IpcRendererEvent, connections: NetworkConnection[]) => callback(connections);
     ipcRenderer.on('network-connections-updated', handler);
     return () => ipcRenderer.removeListener('network-connections-updated', handler);
   },
@@ -112,4 +112,4 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('files-changed', handler);
     return () => ipcRenderer.removeListener('files-changed', handler);
   },
-});
+} as ElectronAPI);
