@@ -28,7 +28,7 @@ export interface StoreUpdater {
 
 export async function behaviorListToPrompt(_behaviors: BehaviorRecord[]): Promise<string> {
   // Simulate network latency (will be replaced with actual API call)
-  await new Promise((resolve) => setTimeout(resolve, 5000));
+  await new Promise((resolve) => setTimeout(resolve, 500));
   return 'AI助手placeholder';
 }
 

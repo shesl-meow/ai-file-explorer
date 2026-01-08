@@ -220,6 +220,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
   canNavigateForward: () => get().historyIndex < get().history.length - 1,
   
   recordBehavior: async (type, details) => {
+    console.log('recordBehavior: ', type, details);
     const newBehavior: BehaviorRecord = {
       type,
       timestamp: Date.now(),

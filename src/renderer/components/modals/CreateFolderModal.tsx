@@ -38,7 +38,7 @@ export function CreateFolderModal() {
       const result = await window.electronAPI.createDirectory(newPath);
       
       if (result.success) {
-        await recordBehavior('create-folder', { path: newPath, fileName: folderName.trim() });
+        recordBehavior('create-folder', { path: newPath, fileName: folderName.trim() });
         
         // Refresh files
         const dirResult = await window.electronAPI.readDirectory(currentPath);

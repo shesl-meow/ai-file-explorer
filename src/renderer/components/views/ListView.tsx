@@ -28,11 +28,19 @@ export function ListView({ files }: ListViewProps) {
       navigateTo(file.path);
     } else {
       await window.electronAPI.openFile(file.path);
+      recordBehavior('open-file', { path: file.path, fileName: file.name });
     }
   };
 
   const handleClick = (e: React.MouseEvent, file: FileItem) => {
     toggleFileSelection(file, e.metaKey || e.ctrlKey);
+
+    // Record behavior
+    if (file.isDirectory) {
+      recordBehavior('select-directory', { path: file.path, fileName: file.name });
+    } else {
+      recordBehavior('select-file', { path: file.path, fileName: file.name });
+    }
   };
 
   const handleRightClick = (e: React.MouseEvent, file: FileItem) => {
@@ -106,7 +114,7 @@ export function ListView({ files }: ListViewProps) {
         
         const result = await window.electronAPI.moveItem(file.path, destPath);
         if (result.success) {
-          await recordBehavior('move-file', {
+          recordBehavior('move-file', {
             oldPath: file.path,
             newPath: destPath,
             fileName: file.name,
@@ -212,10 +220,10 @@ function RenameInput({ file, onComplete }: RenameInputProps) {
       );
       const result = await window.electronAPI.renameItem(file.path, newPath);
       if (result.success) {
-        await recordBehavior('rename-file', { 
-          oldPath: file.path, 
-          newPath, 
-          fileName: newName 
+        recordBehavior('rename-file', {
+          oldPath: file.path,
+          newPath,
+          fileName: newName
         });
         const dirResult = await window.electronAPI.readDirectory(currentPath);
         if (dirResult.success && dirResult.data) {

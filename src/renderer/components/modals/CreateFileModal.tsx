@@ -38,7 +38,7 @@ export function CreateFileModal() {
       const result = await window.electronAPI.createFile(newPath);
       
       if (result.success) {
-        await recordBehavior('create-file', { path: newPath, fileName: fileName.trim() });
+        recordBehavior('create-file', { path: newPath, fileName: fileName.trim() });
         
         // Refresh files
         const dirResult = await window.electronAPI.readDirectory(currentPath);

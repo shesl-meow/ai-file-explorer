@@ -34,8 +34,10 @@ export interface NetworkConnection {
 // Behavior types for AI tracking
 export type BehaviorType = 
   | 'switch-window'
+  | 'select-directory'
   | 'select-file'
   | 'change-directory'
+  | 'open-file'
   | 'delete-file'
   | 'create-file'
   | 'move-file'

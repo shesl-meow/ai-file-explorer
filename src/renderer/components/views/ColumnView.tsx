@@ -17,12 +17,13 @@ interface Column {
 }
 
 export function ColumnView({ files }: ColumnViewProps) {
-  const { 
-    currentPath, 
-    selectedFiles, 
+  const {
+    currentPath,
+    selectedFiles,
     setSelectedFiles,
     navigateTo,
     showHiddenFiles,
+    recordBehavior,
   } = useFileStore();
   const { showContextMenu, ContextMenuComponent } = useContextMenu();
   const [columns, setColumns] = useState<Column[]>([]);
@@ -41,6 +42,17 @@ export function ColumnView({ files }: ColumnViewProps) {
   const handleFileClick = async (file: FileItem, columnIndex: number) => {
     // Update selected files in store
     setSelectedFiles([file]);
+
+    // Record behavior
+    if (file.isDirectory) {
+      recordBehavior('change-directory', { path: file.path, fileName: file.name });
+    } else {
+      // When selecting a file in a parent column, also record change-directory to that directory
+      if (columnIndex < columns.length - 1) {
+        recordBehavior('change-directory', { path: columns[columnIndex].path });
+      }
+      recordBehavior('select-file', { path: file.path, fileName: file.name });
+    }
 
     // Update columns - remove any columns after the clicked one
     const newColumns = columns.slice(0, columnIndex + 1);
@@ -85,6 +97,7 @@ export function ColumnView({ files }: ColumnViewProps) {
       navigateTo(file.path);
     } else {
       await window.electronAPI.openFile(file.path);
+      recordBehavior('open-file', { path: file.path, fileName: file.name });
     }
   };
 
