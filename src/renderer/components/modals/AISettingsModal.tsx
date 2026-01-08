@@ -8,7 +8,9 @@ export function AISettingsModal() {
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [modelName, setModelName] = useState('');
+  const [behaviorApiToken, setBehaviorApiToken] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
+  const [showBehaviorToken, setShowBehaviorToken] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Load settings when modal opens
@@ -25,6 +27,7 @@ export function AISettingsModal() {
       setBaseUrl(aiSettings.baseUrl || '');
       setApiKey(aiSettings.apiKey || '');
       setModelName(aiSettings.modelName || '');
+      setBehaviorApiToken(aiSettings.behaviorApiToken || '');
     }
   }, [showAISettingsModal, aiSettings]);
 
@@ -35,6 +38,7 @@ export function AISettingsModal() {
         baseUrl: baseUrl || aiSettings?.baseUrl || '',
         apiKey: apiKey || aiSettings?.apiKey || '',
         modelName: modelName || aiSettings?.modelName || '',
+        behaviorApiToken: behaviorApiToken || aiSettings?.behaviorApiToken || '',
       });
       handleClose();
     } catch (error) {
@@ -48,7 +52,9 @@ export function AISettingsModal() {
     setBaseUrl('');
     setApiKey('');
     setModelName('');
+    setBehaviorApiToken('');
     setShowApiKey(false);
+    setShowBehaviorToken(false);
   };
 
   const handleClose = () => {
@@ -60,6 +66,7 @@ export function AISettingsModal() {
   const baseUrlPlaceholder = aiSettings?.baseUrl || '例如: https://api.anthropic.com';
   const apiKeyPlaceholder = aiSettings?.apiKey ? '••••••••' : '输入您的 API 密钥';
   const modelNamePlaceholder = aiSettings?.modelName || '例如: claude-sonnet-4-20250514';
+  const behaviorApiTokenPlaceholder = aiSettings?.behaviorApiToken ? '••••••••' : '输入 Behavior API Token';
 
   return (
     <Modal
@@ -124,6 +131,27 @@ export function AISettingsModal() {
                   onChange={(e) => setModelName(e.target.value)}
                 />
                 <p className="text-xs text-gray-400 mt-1">要使用的模型名称</p>
+              </div>
+
+              <div className="modal-input-fix">
+                <label>Behavior API Token {aiSettings?.behaviorApiToken && <span className="text-green-500 text-xs ml-1">已配置</span>}</label>
+                <div className="relative">
+                  <input
+                    type={showBehaviorToken ? "text" : "password"}
+                    placeholder={behaviorApiTokenPlaceholder}
+                    value={behaviorApiToken}
+                    onChange={(e) => setBehaviorApiToken(e.target.value)}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowBehaviorToken(!showBehaviorToken)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showBehaviorToken ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <p className="text-xs text-gray-400 mt-1">用于 behavior2intent API 的 Bearer Token</p>
               </div>
 
               <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3">

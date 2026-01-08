@@ -5,7 +5,9 @@ export type {
   BehaviorRecord, 
   BehaviorType,
   FileItem,
-  ElectronAPI
+  ElectronAPI,
+  AIPrompt,
+  AIPromptStatus
 } from '../../shared/types';
 
 // View mode
@@ -16,19 +18,6 @@ export interface Tab {
   id: string;
   path: string;
   title: string;
-}
-
-// AI Prompt status
-export type AIPromptStatus = 'init' | 'executing' | 'rejected' | 'executed';
-
-// AI Prompt suggestion
-export interface AIPrompt {
-  id: string;
-  content: string;
-  timestamp: number;
-  status: AIPromptStatus;
-  result?: string;
-  error?: string;
 }
 
 // Connection info for FTP/SMB

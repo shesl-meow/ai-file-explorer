@@ -19,6 +19,7 @@ export interface AISettings {
   baseUrl: string;
   apiKey: string;
   modelName: string;
+  behaviorApiToken: string;  // Token for behavior2intent API
 }
 
 // Network connection (saved)
@@ -55,6 +56,19 @@ export interface BehaviorRecord {
     fileName?: string;
   };
   windowId?: number;
+}
+
+// AI Prompt status
+export type AIPromptStatus = 'init' | 'executing' | 'rejected' | 'executed';
+
+// AI Prompt suggestion
+export interface AIPrompt {
+  id: string;
+  content: string;
+  timestamp: number;
+  status: AIPromptStatus;
+  result?: string;
+  error?: string;
 }
 
 // Electron API types
@@ -101,6 +115,10 @@ export interface ElectronAPI {
   saveAISettings: (settings: AISettings) => Promise<{ success: boolean }>;
   getAISettings: () => Promise<AISettings | null>;
   
+  // Behavior to Prompt (Main Process version)
+  pushBehaviors: (behaviors: BehaviorRecord[]) => Promise<void>;
+  onBehaviorPromptUpdated: (callback: (data: { prompt: AIPrompt; behaviors: BehaviorRecord[] }) => void) => () => void;
+
   onNewTab: (callback: () => void) => () => void;
   onCreateFolder: (callback: () => void) => () => void;
   onCreateFile: (callback: () => void) => () => void;

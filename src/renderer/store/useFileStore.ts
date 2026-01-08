@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings } from '../types';
-import { pushBehaviors, connectQueueToStore } from '../services/behaviorPromptService';
 
 interface FileStore {
   // Current state
@@ -235,9 +234,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
     // Update behaviors state immediately
     set({ behaviors });
     
-    // Push to queue (producer pattern - fire and forget)
-    // The consumer will handle prompt generation and state updates
-    pushBehaviors(behaviors);
+    // Push to queue in main process (producer pattern - fire and forget)
+    // The main process consumer will handle prompt generation and notify via IPC
+    window.electronAPI.pushBehaviors(behaviors);
   },
   
   addAIPrompt: (prompt) => set((state) => ({
@@ -299,10 +298,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
   },
 }));
 
-// Connect the behavior prompt queue to the store
-// This allows the consumer to update state directly without callbacks
-connectQueueToStore({
-  getAIPrompts: () => useFileStore.getState().aiPrompts,
-  addAIPrompt: (prompt) => useFileStore.getState().addAIPrompt(prompt),
-  updateBehaviors: (behaviors) => useFileStore.setState({ behaviors }),
+// Listen for behavior prompt updates from the main process
+window.electronAPI.onBehaviorPromptUpdated(({ prompt, behaviors }) => {
+  const { addAIPrompt } = useFileStore.getState();
+  addAIPrompt(prompt);
+  useFileStore.setState({ behaviors });
 });

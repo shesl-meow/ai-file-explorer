@@ -51,6 +51,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveAISettings: (settings: AISettings) => ipcRenderer.invoke('save-ai-settings', settings),
   getAISettings: () => ipcRenderer.invoke('get-ai-settings'),
   
+  // Behavior to Prompt (Main Process version)
+  pushBehaviors: (behaviors: BehaviorRecord[]) => ipcRenderer.invoke('push-behaviors', behaviors),
+  onBehaviorPromptUpdated: (callback: (data: { prompt: any; behaviors: BehaviorRecord[] }) => void) => {
+    const handler = (_: IpcRendererEvent, data: { prompt: any; behaviors: BehaviorRecord[] }) => callback(data);
+    ipcRenderer.on('behavior-prompt-updated', handler);
+    return () => ipcRenderer.removeListener('behavior-prompt-updated', handler);
+  },
+
   // Event listeners
   onNewTab: (callback: () => void) => {
     const handler = () => callback();

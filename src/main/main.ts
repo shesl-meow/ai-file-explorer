@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import type { AISettings, NetworkConnection, BehaviorRecord } from '../shared/types';
+import { initBehaviorPromptQueue, setAISettingsGetter } from './services/behaviorPromptService';
 
 // Dynamic import for ESM modules
 // Use Function constructor to bypass TypeScript's compilation of dynamic import to require()
@@ -319,6 +320,23 @@ function createMenu(): void {
 app.whenReady().then(async () => {
   // Log loaded AI settings (electron-store auto-loads from file)
   const store = await getStore();
+  
+  // Initialize behavior prompt queue
+  setAISettingsGetter(async () => {
+    const s = await getStore();
+    return s.get('aiSettings');
+  });
+  
+  const queue = initBehaviorPromptQueue();
+  queue.setResultCallback((data) => {
+    // Broadcast prompt update to all windows
+    windows.forEach(win => {
+      if (!win.isDestroyed()) {
+        win.webContents.send('behavior-prompt-updated', data);
+      }
+    });
+  });
+
   const aiSettings = store.get('aiSettings');
   if (aiSettings.baseUrl) {
     console.log('AI Settings loaded:', {
@@ -618,6 +636,12 @@ ipcMain.handle('get-ai-settings', async () => {
     return null;
   }
   return settings;
+});
+
+// Behavior to Prompt (Main Process version)
+ipcMain.handle('push-behaviors', async (_, behaviors: BehaviorRecord[]) => {
+  const queue = initBehaviorPromptQueue();
+  queue.push(behaviors);
 });
 
 // Notify other windows about file changes (for cross-window drag/drop)
