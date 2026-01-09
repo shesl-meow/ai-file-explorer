@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings } from '../types';
+import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData } from '../types';
 
 interface FileStore {
   // Current state
@@ -33,6 +33,11 @@ interface FileStore {
   // AI Settings
   aiSettings: AISettings | null;
   showAISettingsModal: boolean;
+  
+  // 标注功能
+  intentsList: string[];  // 从 CSV 加载的意图列表
+  intentAnnotations: IntentAnnotation[];  // 当前标注状态
+  annotationLoading: boolean;  // 标注加载状态
   
   // Modals
   showConnectModal: boolean;
@@ -86,6 +91,13 @@ interface FileStore {
   saveAISettings: (settings: AISettings) => Promise<void>;
   loadAISettings: () => Promise<void>;
   
+  // 标注功能
+  loadIntentsFromCsv: (csvPath: string) => Promise<void>;
+  setIntentAnnotation: (intent: string, label: number | null) => void;
+  submitAnnotations: () => Promise<{ success: boolean; error?: string }>;
+  clearAnnotations: () => void;
+  clearBehaviors: () => void;  // 清空行为追踪
+
   // File operations with cross-window notification
   refreshCurrentDirectory: () => Promise<void>;
 }
@@ -116,6 +128,10 @@ export const useFileStore = create<FileStore>((set, get) => ({
   
   aiSettings: null,
   showAISettingsModal: false,
+  
+  intentsList: [],
+  intentAnnotations: [],
+  annotationLoading: false,
   
   showConnectModal: false,
   showCreateFolderModal: false,
@@ -283,6 +299,94 @@ export const useFileStore = create<FileStore>((set, get) => ({
   loadAISettings: async () => {
     const settings = await window.electronAPI.getAISettings();
     set({ aiSettings: settings });
+  },
+  
+  // 标注功能
+  loadIntentsFromCsv: async (csvPath: string) => {
+    set({ annotationLoading: true });
+    try {
+      const result = await window.electronAPI.loadIntentsFromCsv(csvPath);
+      if (result.success && result.data) {
+        const intents = result.data;
+        set({
+          intentsList: intents,
+          intentAnnotations: intents.map(intent => ({ intent, label: null })),
+        });
+      } else {
+        console.error('Failed to load intents:', result.error);
+      }
+    } catch (error) {
+      console.error('Error loading intents:', error);
+    } finally {
+      set({ annotationLoading: false });
+    }
+  },
+  
+  setIntentAnnotation: (intent: string, label: number | null) => {
+    set((state) => ({
+      intentAnnotations: state.intentAnnotations.map(item =>
+        item.intent === intent ? { ...item, label } : item
+      ),
+    }));
+  },
+  
+  submitAnnotations: async () => {
+    const { aiSettings, behaviors, intentAnnotations, clearAnnotations } = get();
+    
+    if (!aiSettings?.annotationCsvPath) {
+      return { success: false, error: '未配置标注数据输出路径' };
+    }
+    
+    // 过滤出已标注的意图
+    const annotatedIntents = intentAnnotations.filter(item => item.label !== null);
+    
+    if (annotatedIntents.length === 0) {
+      return { success: false, error: '没有已标注的数据' };
+    }
+    
+    // 将行为序列转换为 JSON 字符串
+    const behaviorsJson = JSON.stringify(behaviors);
+    
+    try {
+      // 逐条写入标注数据
+      for (const item of annotatedIntents) {
+        const annotation: AnnotationData = {
+          behaviors: behaviorsJson,
+          intent: item.intent,
+          label: item.label!,
+        };
+        
+        const result = await window.electronAPI.appendAnnotationToCsv(
+          aiSettings.annotationCsvPath,
+          annotation
+        );
+        
+        if (!result.success) {
+          return { success: false, error: result.error };
+        }
+      }
+      
+      // 清空标注状态
+      clearAnnotations();
+      
+      return { success: true };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      return { success: false, error: errorMessage };
+    }
+  },
+  
+  clearAnnotations: () => {
+    set((state) => ({
+      intentAnnotations: state.intentsList.map(intent => ({ intent, label: null })),
+      // 不清空 behaviors，保留行为追踪
+      // behaviors: [],
+      aiPrompts: [],
+    }));
+  },
+  
+  clearBehaviors: () => {
+    set({ behaviors: [] });
   },
   
   refreshCurrentDirectory: async () => {

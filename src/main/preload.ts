@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
-import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings } from '../shared/types';
+import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings, AnnotationData } from '../shared/types';
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
@@ -50,6 +50,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // AI Settings
   saveAISettings: (settings: AISettings) => ipcRenderer.invoke('save-ai-settings', settings),
   getAISettings: () => ipcRenderer.invoke('get-ai-settings'),
+  
+  // CSV 操作 (标注功能)
+  loadIntentsFromCsv: (csvPath: string) => ipcRenderer.invoke('load-intents-from-csv', csvPath),
+  appendAnnotationToCsv: (csvPath: string, annotation: AnnotationData) => 
+    ipcRenderer.invoke('append-annotation-to-csv', csvPath, annotation),
   
   // Behavior to Prompt (Main Process version)
   pushBehaviors: (behaviors: BehaviorRecord[]) => ipcRenderer.invoke('push-behaviors', behaviors),
@@ -104,6 +109,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     const handler = (_: IpcRendererEvent, id: number) => callback(id);
     ipcRenderer.on('window-id', handler);
     return () => ipcRenderer.removeListener('window-id', handler);
+  },
+  onAppInit: (callback: (data: { homeDir: string; networkConnections: NetworkConnection[] }) => void) => {
+    const handler = (_: IpcRendererEvent, data: { homeDir: string; networkConnections: NetworkConnection[] }) => callback(data);
+    ipcRenderer.on('app-init', handler);
+    return () => ipcRenderer.removeListener('app-init', handler);
   },
   onGlobalBehaviorsUpdated: (callback: (behaviors: BehaviorRecord[]) => void) => {
     const handler = (_: IpcRendererEvent, behaviors: BehaviorRecord[]) => callback(behaviors);

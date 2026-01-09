@@ -7,7 +7,10 @@ export type {
   FileItem,
   ElectronAPI,
   AIPrompt,
-  AIPromptStatus
+  AIPromptStatus,
+  UseMode,
+  AnnotationData,
+  IntentAnnotation
 } from '../../shared/types';
 
 // View mode

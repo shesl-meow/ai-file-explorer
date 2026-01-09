@@ -49,10 +49,16 @@ export async function behaviorListToPrompt(behaviors: BehaviorRecord[]): Promise
   // Get token from aiSettings
   const aiSettings = await globalAISettingsGetter?.();
   const token = aiSettings?.behaviorApiToken;
+  const useMode = aiSettings?.useMode;
   
   if (!token) {
     console.warn('[behaviorListToPrompt] No behaviorApiToken configured, returning placeholder');
     return 'AI助手placeholder - 请配置 Behavior API Token';
+  }
+
+  if (useMode === 'annotation') {
+    console.log('[behaviorListToPrompt] Annotation mode, 标注模式下不进行意图推理');
+    return '';
   }
   
   try {
@@ -126,6 +132,11 @@ export class BehaviorPromptQueue {
     this.isProcessing = true;
     try {
       const promptContent = await this.processor(latestBehaviors);
+
+      if (!promptContent) {
+        console.log('[BehaviorPromptQueue] No prompt content generated');
+        return;
+      }
       
       if (this.onResult) {
         const newPrompt: AIPrompt = {

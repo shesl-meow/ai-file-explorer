@@ -13,10 +13,8 @@
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",
     "dist:mac": "npm run build && electron-builder --mac",
-    "test:claude-sdk": "npx tsx test/claude-agent-sdk.test.ts",
-    "test:ai-settings": "npx tsx test/ai-settings-persistence.test.ts",
-    "test:behavior-queue": "npx tsx test/behavior-queue.test.ts",
-    "test:behavior2intent": "npx tsx test/behavior2intent-api.test.ts"
+    "test": "npx tsx test/runner.ts",
+    "test:all": "npx tsx test/runner.ts"
   },
   "keywords": [
     "electron",

@@ -159,10 +159,13 @@ export function Toolbar() {
           <Tooltip content="图标视图" {...tooltipProps}>
             <Button
               isIconOnly
-              color={viewMode === 'icons' ? 'primary' : 'default'}
-              variant={viewMode === 'icons' ? 'solid' : 'flat'}
+              variant="flat"
               onPress={() => setViewMode('icons')}
-              className="min-w-8"
+              className={`min-w-8 ${
+                viewMode === 'icons'
+                  ? 'text-gray-900'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
             >
               <LayoutGrid size={16} />
             </Button>
@@ -170,10 +173,13 @@ export function Toolbar() {
           <Tooltip content="列表视图" {...tooltipProps}>
             <Button
               isIconOnly
-              color={viewMode === 'list' ? 'primary' : 'default'}
-              variant={viewMode === 'list' ? 'solid' : 'flat'}
+              variant="flat"
               onPress={() => setViewMode('list')}
-              className="min-w-8"
+              className={`min-w-8 ${
+                viewMode === 'list'
+                  ? 'text-gray-900'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
             >
               <List size={16} />
             </Button>
@@ -181,10 +187,13 @@ export function Toolbar() {
           <Tooltip content="分栏视图" {...tooltipProps}>
             <Button
               isIconOnly
-              color={viewMode === 'columns' ? 'primary' : 'default'}
-              variant={viewMode === 'columns' ? 'solid' : 'flat'}
+              variant="flat"
               onPress={() => setViewMode('columns')}
-              className="min-w-8"
+              className={`min-w-8 ${
+                viewMode === 'columns'
+                  ? 'text-gray-900'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
             >
               <Columns size={16} />
             </Button>

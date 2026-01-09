@@ -28,10 +28,10 @@ export default function App() {
     refreshCurrentDirectory,
   } = useFileStore();
 
-  // Initialize app
+  // Set up IPC listeners
   useEffect(() => {
-    const init = async () => {
-      const homeDir = await window.electronAPI.getHomeDir();
+    // App initialization listener (receives data from main process on page load)
+    const unsubAppInit = window.electronAPI.onAppInit(({ homeDir, networkConnections }) => {
       const initialTab = {
         id: `tab-${Date.now()}`,
         path: homeDir,
@@ -39,15 +39,9 @@ export default function App() {
       };
       addTab(initialTab);
       navigateTo(homeDir);
-      
-      const connections = await window.electronAPI.getNetworkConnections();
-      setNetworkConnections(connections);
-    };
-    init();
-  }, []);
+      setNetworkConnections(networkConnections);
+    });
 
-  // Set up IPC listeners
-  useEffect(() => {
     const unsubNewTab = window.electronAPI.onNewTab(async () => {
       const homeDir = await window.electronAPI.getHomeDir();
       const newTab = {
@@ -110,6 +104,7 @@ export default function App() {
     });
 
     return () => {
+      unsubAppInit();
       unsubNewTab();
       unsubCreateFolder();
       unsubCreateFile();

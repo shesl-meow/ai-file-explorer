@@ -14,12 +14,31 @@ export interface FileItem {
   created: string;
 }
 
+// 使用模式类型
+export type UseMode = 'inference' | 'annotation';
+
 // AI Settings
 export interface AISettings {
   baseUrl: string;
   apiKey: string;
   modelName: string;
   behaviorApiToken: string;  // Token for behavior2intent API
+  useMode: UseMode;  // 使用模式：推理 or 标注
+  intentsCsvPath?: string;  // 意图内容 CSV 文件路径
+  annotationCsvPath?: string;  // 标注数据输出 CSV 文件路径
+}
+
+// 标注数据类型
+export interface AnnotationData {
+  behaviors: string;  // 行为序列 JSON 字符串
+  intent: string;  // 意图内容
+  label: number;  // 1 = 正例, 0 = 负例
+}
+
+// 意图标注状态
+export interface IntentAnnotation {
+  intent: string;
+  label: number | null;  // null = 未标注, 1 = 正例, 0 = 负例
 }
 
 // Network connection (saved)
@@ -115,6 +134,10 @@ export interface ElectronAPI {
   saveAISettings: (settings: AISettings) => Promise<{ success: boolean }>;
   getAISettings: () => Promise<AISettings | null>;
   
+  // CSV 操作 (标注功能)
+  loadIntentsFromCsv: (csvPath: string) => Promise<{ success: boolean; data?: string[]; error?: string }>;
+  appendAnnotationToCsv: (csvPath: string, annotation: AnnotationData) => Promise<{ success: boolean; error?: string }>;
+  
   // Behavior to Prompt (Main Process version)
   pushBehaviors: (behaviors: BehaviorRecord[]) => Promise<void>;
   onBehaviorPromptUpdated: (callback: (data: { prompt: AIPrompt; behaviors: BehaviorRecord[] }) => void) => () => void;
@@ -128,6 +151,7 @@ export interface ElectronAPI {
   onNavigateForward: (callback: () => void) => () => void;
   onNavigateTo: (callback: (path: string) => void) => () => void;
   onWindowId: (callback: (id: number) => void) => () => void;
+  onAppInit: (callback: (data: { homeDir: string; networkConnections: NetworkConnection[] }) => void) => () => void;
   onGlobalBehaviorsUpdated: (callback: (behaviors: BehaviorRecord[]) => void) => () => void;
   onNetworkConnectionsUpdated: (callback: (connections: NetworkConnection[]) => void) => () => void;
   onFilesChanged: (callback: (changedPath: string) => void) => () => void;

@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
-import type { AISettings, NetworkConnection, BehaviorRecord } from '../shared/types';
+import type { AISettings, NetworkConnection, BehaviorRecord, AnnotationData } from '../shared/types';
 import { initBehaviorPromptQueue, setAISettingsGetter } from './services/behaviorPromptService';
 
 // Dynamic import for ESM modules
@@ -96,9 +96,14 @@ function createWindow(): BrowserWindow {
 
   windows.push(win);
 
-  // Send window ID to renderer
+  // Send window ID and initialization data to renderer
   win.webContents.on('did-finish-load', () => {
     win.webContents.send('window-id', win.id);
+    // Send initialization data (homeDir and networkConnections)
+    win.webContents.send('app-init', {
+      homeDir: os.homedir(),
+      networkConnections: savedConnections,
+    });
   });
 
   win.on('closed', () => {
@@ -655,6 +660,58 @@ ipcMain.handle('notify-file-change', async (event, changedPath: string) => {
   });
   
   return { success: true };
+});
+
+// CSV 操作 - 从 CSV 加载意图内容
+ipcMain.handle('load-intents-from-csv', async (_, csvPath: string) => {
+  try {
+    // 检查文件是否存在
+    await fs.promises.access(csvPath);
+    
+    const content = await fs.promises.readFile(csvPath, 'utf-8');
+    const lines = content.split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0);
+    
+    return { success: true, data: lines };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Failed to load intents from CSV:', errorMessage);
+    return { success: false, error: errorMessage };
+  }
+});
+
+// CSV 操作 - 追加标注数据到 CSV
+ipcMain.handle('append-annotation-to-csv', async (_, csvPath: string, annotation: AnnotationData) => {
+  try {
+    // 格式化 CSV 行: behaviors,intent,label
+    // 使用双引号包裹字段，处理包含逗号或换行的内容
+    const escapeCsvField = (field: string): string => {
+      if (field.includes(',') || field.includes('\n') || field.includes('"')) {
+        return `"${field.replace(/"/g, '""')}"`;
+      }
+      return field;
+    };
+    
+    const csvLine = `${escapeCsvField(annotation.behaviors)},${escapeCsvField(annotation.intent)},${annotation.label}\n`;
+    
+    // 检查文件是否存在，如果不存在则创建并添加表头
+    try {
+      await fs.promises.access(csvPath);
+    } catch {
+      // 文件不存在，创建文件并添加表头
+      await fs.promises.writeFile(csvPath, 'behaviors,intent,label\n');
+    }
+    
+    // 追加数据
+    await fs.promises.appendFile(csvPath, csvLine, 'utf-8');
+    
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Failed to append annotation to CSV:', errorMessage);
+    return { success: false, error: errorMessage };
+  }
 });
 
 // Claude Agent SDK integration

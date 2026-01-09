@@ -12,7 +12,9 @@
     "noFallthroughCasesInSwitch": true,
     "outDir": "dist",
     "rootDir": "src",
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    "sourceMap": true,
+    "inlineSourceMap": false
   },
   "include": ["src/main", "src/shared"]
 }
