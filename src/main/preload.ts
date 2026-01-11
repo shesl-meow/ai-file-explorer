@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
-import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings, AnnotationData } from '../shared/types';
+import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings, AnnotationData, AIPrompt } from '../shared/types';
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   // Global behavior tracking
   recordGlobalBehavior: (behavior: BehaviorRecord) => ipcRenderer.invoke('record-global-behavior', behavior),
+  clearGlobalBehaviors: () => ipcRenderer.invoke('clear-global-behaviors'),
   
   // Network connections
   saveNetworkConnection: (connection: NetworkConnection) => ipcRenderer.invoke('save-network-connection', connection),
@@ -58,8 +59,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   // Behavior to Prompt (Main Process version)
   pushBehaviors: (behaviors: BehaviorRecord[]) => ipcRenderer.invoke('push-behaviors', behaviors),
-  onBehaviorPromptUpdated: (callback: (data: { prompt: any; behaviors: BehaviorRecord[] }) => void) => {
-    const handler = (_: IpcRendererEvent, data: { prompt: any; behaviors: BehaviorRecord[] }) => callback(data);
+  onBehaviorPromptUpdated: (callback: (data: { prompt: AIPrompt }) => void) => {
+    const handler = (_: IpcRendererEvent, data: { prompt: AIPrompt }) => callback(data);
     ipcRenderer.on('behavior-prompt-updated', handler);
     return () => ipcRenderer.removeListener('behavior-prompt-updated', handler);
   },

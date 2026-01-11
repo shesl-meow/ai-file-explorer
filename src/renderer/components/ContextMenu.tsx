@@ -111,11 +111,11 @@ function ContextMenuContent({ x, y, file, onClose }: ContextMenuContentProps) {
 
   const handleDelete = async () => {
     const filesToDelete = selectedFiles.length > 0 ? selectedFiles : [file];
-    
+
     for (const f of filesToDelete) {
       const result = await window.electronAPI.moveToTrash(f.path);
       if (result.success) {
-        recordBehavior('delete-file', { path: f.path, fileName: f.name });
+        recordBehavior('rm', [f.path], 'success');
       }
     }
     
@@ -157,7 +157,7 @@ function ContextMenuContent({ x, y, file, onClose }: ContextMenuContentProps) {
       } else {
         const result = await window.electronAPI.moveItem(f.path, destPath);
         if (result.success) {
-          recordBehavior('move-file', { oldPath: f.path, newPath: destPath, fileName: f.name });
+          recordBehavior('mv', [f.path, destPath], 'success');
         }
       }
     }

@@ -1,16 +1,17 @@
 // Re-export shared types
-export type { 
-  AISettings, 
-  NetworkConnection, 
-  BehaviorRecord, 
-  BehaviorType,
+export type {
+  AISettings,
+  NetworkConnection,
+  BehaviorRecord,
+  BehaviorCommand,
   FileItem,
   ElectronAPI,
   AIPrompt,
   AIPromptStatus,
   UseMode,
   AnnotationData,
-  IntentAnnotation
+  IntentAnnotation,
+  Intent
 } from '../../shared/types';
 
 // View mode

@@ -219,8 +219,8 @@ async function testAppendAnnotationToCsv(): Promise<boolean> {
   try {
     // 准备测试数据
     const behaviors = JSON.stringify([
-      { type: 'change-directory', timestamp: 1234567890, details: { path: '/test/path' } },
-      { type: 'select-file', timestamp: 1234567891, details: { fileName: 'test.txt' } },
+      { command: 'cd', args: ['/test/path'], result: 'success', timestamp: 1234567890 },
+      { command: 'file', args: ['test.txt'], result: 'success', timestamp: 1234567891 },
     ]);
     
     const annotations: AnnotationData[] = [

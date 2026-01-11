@@ -25,9 +25,10 @@ const BEHAVIOR2INTENT_ENDPOINT = 'https://api.haitai-social.com/aigc_api/v7/beha
 
 function createMockBehavior(label: string): BehaviorRecord {
   return {
-    type: 'change-directory',
+    command: 'cd',
+    args: [`/test/${label}`],
+    result: 'success',
     timestamp: Date.now(),
-    details: { path: `/test/${label}` },
   };
 }
 

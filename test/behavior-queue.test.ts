@@ -11,9 +11,10 @@ import { BehaviorRecord, AIPrompt } from '../src/shared/types';
 // Helper to create a mock behavior
 function createMockBehavior(label: string): BehaviorRecord {
   return {
-    type: 'change-directory',
+    command: 'cd',
+    args: [`/test/${label}`],
+    result: 'success',
     timestamp: Date.now(),
-    details: { path: `/test/${label}` },
   };
 }
 
@@ -91,7 +92,8 @@ async function testUserScenario() {
 
   const queue = new BehaviorPromptQueue(async (behaviors) => {
     callCount++;
-    const label = behaviors[0]?.details?.path?.split('/').pop() || 'unknown';
+    const args = behaviors[0]?.args;
+    const label = args && args.length > 0 ? args[0].split('/').pop() || 'unknown' : 'unknown';
     processedBehaviors.push(label);
     console.log(`  📡 [t=${Date.now() - startTime}ms] Processor 执行: ${label}`);
     
@@ -167,7 +169,8 @@ async function testOnlyAandE() {
 
   const queue = new BehaviorPromptQueue(async (behaviors) => {
     callCount++;
-    const label = behaviors[0]?.details?.path?.split('/').pop() || 'unknown';
+    const args = behaviors[0]?.args;
+    const label = args && args.length > 0 ? args[0].split('/').pop() || 'unknown' : 'unknown';
     processedBehaviors.push(label);
     console.log(`  📡 [t=${Date.now() - startTime}ms] Processor 执行: ${label}`);
     await sleep(1000);

@@ -8,7 +8,7 @@ import { AIPanel } from './components/AIPanel';
 import { ConnectModal } from './components/modals/ConnectModal';
 import { CreateFolderModal } from './components/modals/CreateFolderModal';
 import { CreateFileModal } from './components/modals/CreateFileModal';
-import { ViewMode, BehaviorRecord, NetworkConnection } from './types';
+import { ViewMode, NetworkConnection } from './types';
 
 export default function App() {
   const {
@@ -21,7 +21,6 @@ export default function App() {
     setShowConnectModal,
     setShowCreateFolderModal,
     setShowCreateFileModal,
-    setBehaviors,
     setNetworkConnections,
     setWindowId,
     currentPath,
@@ -85,10 +84,7 @@ export default function App() {
       setWindowId(id);
     });
 
-    // Global behaviors listener (shared across windows)
-    const unsubGlobalBehaviors = window.electronAPI.onGlobalBehaviorsUpdated(async (behaviors: BehaviorRecord[]) => {
-      await setBehaviors(behaviors);
-    });
+    // Note: Global behaviors are now handled in useFileStore.ts
 
     // Network connections listener
     const unsubNetworkConnections = window.electronAPI.onNetworkConnectionsUpdated((connections: NetworkConnection[]) => {
@@ -114,7 +110,6 @@ export default function App() {
       unsubNavigateForward();
       unsubNavigateTo();
       unsubWindowId();
-      unsubGlobalBehaviors();
       unsubNetworkConnections();
       unsubFilesChanged();
     };

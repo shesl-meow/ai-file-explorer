@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent } from '../types';
+import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorCommand, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent } from '../types';
 
 interface FileStore {
   // Current state
@@ -59,7 +59,7 @@ interface FileStore {
   setSortConfig: (config: SortConfig) => void;
   
   addTab: (tab: Tab) => void;
-  removeTab: (tabId: string) => void;
+  removeTab: (tabId: string) => void; 
   setActiveTab: (tabId: string) => void;
   updateTab: (tabId: string, updates: Partial<Tab>) => void;
   
@@ -69,8 +69,7 @@ interface FileStore {
   canNavigateBack: () => boolean;
   canNavigateForward: () => boolean;
   
-  recordBehavior: (type: BehaviorType, details: BehaviorRecord['details']) => Promise<void>;
-  setBehaviors: (behaviors: BehaviorRecord[]) => Promise<void>;
+  recordBehavior: (command: BehaviorCommand, args: string[], result: string) => Promise<void>;
   addAIPrompt: (prompt: AIPrompt) => void;
   removeAIPrompt: (promptId: string) => void;
   updateAIPromptStatus: (promptId: string, status: AIPromptStatus, result?: string, error?: string) => void;
@@ -193,12 +192,12 @@ export const useFileStore = create<FileStore>((set, get) => ({
   
   navigateTo: (path) => {
     const { history, historyIndex, recordBehavior } = get();
-    recordBehavior('change-directory', { path });
-    
+    recordBehavior('cd', [path], 'success');
+
     // Remove any forward history
     const newHistory = history.slice(0, historyIndex + 1);
     newHistory.push(path);
-    
+
     set({
       currentPath: path,
       history: newHistory,
@@ -234,26 +233,19 @@ export const useFileStore = create<FileStore>((set, get) => ({
   canNavigateBack: () => get().historyIndex > 0,
   canNavigateForward: () => get().historyIndex < get().history.length - 1,
   
-  recordBehavior: async (type, details) => {
-    console.log('recordBehavior: ', type, details);
+  recordBehavior: async (command, args, result) => {
+    console.log('recordBehavior: ', command, args, result);
     const newBehavior: BehaviorRecord = {
-      type,
+      command,
+      args,
+      result,
       timestamp: Date.now(),
-      details,
     };
-    
+
     // Record to global behavior tracking (shared across windows)
     await window.electronAPI.recordGlobalBehavior(newBehavior);
   },
   
-  setBehaviors: async (behaviors) => {
-    // Update behaviors state immediately
-    set({ behaviors });
-    
-    // Push to queue in main process (producer pattern - fire and forget)
-    // The main process consumer will handle prompt generation and notify via IPC
-    window.electronAPI.pushBehaviors(behaviors);
-  },
   
   addAIPrompt: (prompt) => set((state) => ({
     aiPrompts: [...state.aiPrompts.slice(-50), prompt],
@@ -348,7 +340,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
       return { success: false, error: '没有已标注的数据' };
     }
     
-    // 将行为序列转换为 JSON 字符串
+    // 将行为序列转换为 JSON 字符串（behaviors 从 main 进程同步）
     const behaviorsJson = JSON.stringify(behaviors);
     
     try {
@@ -394,8 +386,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
     }));
   },
   
-  clearBehaviors: () => {
-    set({ behaviors: [] });
+  clearBehaviors: async () => {
+    // Clear behaviors in main process, which will broadcast update to all windows
+    await window.electronAPI.clearGlobalBehaviors();
   },
   
   refreshCurrentDirectory: async () => {
@@ -412,8 +405,13 @@ export const useFileStore = create<FileStore>((set, get) => ({
 }));
 
 // Listen for behavior prompt updates from the main process
-window.electronAPI.onBehaviorPromptUpdated(({ prompt, behaviors }) => {
+window.electronAPI.onBehaviorPromptUpdated(({ prompt }) => {
   const { addAIPrompt } = useFileStore.getState();
   addAIPrompt(prompt);
+  // Note: behaviors are now synced from main process via global-behaviors-updated
+});
+
+// Listen for global behaviors updates from the main process
+window.electronAPI.onGlobalBehaviorsUpdated((behaviors) => {
   useFileStore.setState({ behaviors });
 });

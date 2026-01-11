@@ -46,6 +46,7 @@ export function setAISettingsGetter(getter: AISettingsGetter): void {
 const BEHAVIOR2INTENT_ENDPOINT = 'https://api.haitai-social.com/aigc_api/v7/behavior2intent';
 
 export async function behaviorListToPrompt(behaviors: BehaviorRecord[]): Promise<string> {
+  console.log('behaviorListToPrompt: ', behaviors);
   // Get token from aiSettings
   const aiSettings = await globalAISettingsGetter?.();
   const token = aiSettings?.behaviorApiToken;

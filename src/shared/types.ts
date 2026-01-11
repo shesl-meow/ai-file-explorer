@@ -62,32 +62,24 @@ export interface NetworkConnection {
 // Behavior2Intent API Types (matching Python schemas.py)
 // ============================================================================
 
-// Behavior types for AI tracking
-export type BehaviorType = 
-  | 'switch-window'
-  | 'select-directory'
-  | 'select-file'
-  | 'change-directory'
-  | 'open-file'
-  | 'delete-file'
-  | 'create-file'
-  | 'move-file'
-  | 'rename-file'
-  | 'create-folder';
-
-// Behavior details
-export interface BehaviorDetails {
-  path?: string;
-  oldPath?: string;
-  newPath?: string;
-  fileName?: string;
-}
+// Behavior command types (对应 bash 命令)
+export type BehaviorCommand = 
+  | 'switch-window'  // 没有对应的 bash 命令，保留原样
+  | 'ls'             // select-directory -> ls
+  | 'file'           // select-file -> file
+  | 'cd'             // change-directory -> cd
+  | 'open'           // open-file -> open
+  | 'rm'             // delete-file/delete-directory -> rm
+  | 'touch'          // create-file -> touch
+  | 'mv'             // move-file/rename-file -> mv
+  | 'mkdir';         // create-folder -> mkdir
 
 // Behavior record
 export interface BehaviorRecord {
-  type: BehaviorType;
-  timestamp: number;  // 时间戳（毫秒）
-  details: BehaviorDetails;
+  command: BehaviorCommand;
+  args: string[];  // 字符串数组类型
+  result: string;  // 字符串类型
+  timestamp: number;       // 时间戳（毫秒）
   windowId?: number;
 }
 
@@ -165,6 +157,7 @@ export interface ElectronAPI {
   
   // Global behavior tracking
   recordGlobalBehavior: (behavior: BehaviorRecord) => Promise<{ success: boolean }>;
+  clearGlobalBehaviors: () => Promise<{ success: boolean }>;
   
   // Network connections
   saveNetworkConnection: (connection: NetworkConnection) => Promise<{ success: boolean }>;
@@ -187,7 +180,7 @@ export interface ElectronAPI {
   
   // Behavior to Prompt (Main Process version)
   pushBehaviors: (behaviors: BehaviorRecord[]) => Promise<void>;
-  onBehaviorPromptUpdated: (callback: (data: { prompt: AIPrompt; behaviors: BehaviorRecord[] }) => void) => () => void;
+  onBehaviorPromptUpdated: (callback: (data: { prompt: AIPrompt }) => void) => () => void;
 
   onNewTab: (callback: () => void) => () => void;
   onCreateFolder: (callback: () => void) => () => void;

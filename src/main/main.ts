@@ -10,7 +10,7 @@ import type {
   IntentRecord,
   IntentListResponse
 } from '../shared/types';
-import { initBehaviorPromptQueue, setAISettingsGetter } from './services/behaviorPromptService';
+import { initBehaviorPromptQueue, setAISettingsGetter, pushBehaviors } from './services/behaviorPromptService';
 
 // Dynamic import for ESM modules
 // Use Function constructor to bypass TypeScript's compilation of dynamic import to require()
@@ -62,19 +62,6 @@ const BEHAVIOR_WINDOW_SIZE = 10;
 let savedConnections: NetworkConnection[] = [];
 
 
-function addGlobalBehavior(behavior: BehaviorRecord) {
-  globalBehaviors.push(behavior);
-  if (globalBehaviors.length > BEHAVIOR_WINDOW_SIZE) {
-    globalBehaviors = globalBehaviors.slice(-BEHAVIOR_WINDOW_SIZE);
-  }
-
-  // Broadcast to all windows
-  windows.forEach(win => {
-    if (!win.isDestroyed()) {
-      win.webContents.send('global-behaviors-updated', globalBehaviors);
-    }
-  });
-}
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -111,6 +98,8 @@ function createWindow(): BrowserWindow {
       homeDir: os.homedir(),
       networkConnections: savedConnections,
     });
+    // Send initial behaviors state
+    win.webContents.send('global-behaviors-updated', globalBehaviors);
   });
 
   win.on('closed', () => {
@@ -582,7 +571,36 @@ ipcMain.handle('get-drives', async () => {
 ipcMain.handle('record-global-behavior', async (event, behavior: BehaviorRecord) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   behavior.windowId = win?.id;
-  addGlobalBehavior(behavior);
+  
+  // Add behavior to global list
+  globalBehaviors.push(behavior);
+  if (globalBehaviors.length > BEHAVIOR_WINDOW_SIZE) {
+    globalBehaviors = globalBehaviors.slice(-BEHAVIOR_WINDOW_SIZE);
+  }
+
+  // Broadcast to all windows
+  windows.forEach(win => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('global-behaviors-updated', globalBehaviors);
+    }
+  });
+
+  // Trigger behaviorListToPrompt by pushing behaviors to queue
+  pushBehaviors(globalBehaviors);
+  
+  return { success: true };
+});
+
+ipcMain.handle('clear-global-behaviors', async () => {
+  globalBehaviors = [];
+  
+  // Broadcast to all windows
+  windows.forEach(win => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('global-behaviors-updated', globalBehaviors);
+    }
+  });
+  
   return { success: true };
 });
 

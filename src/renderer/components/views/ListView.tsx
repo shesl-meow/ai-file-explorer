@@ -28,18 +28,38 @@ export function ListView({ files }: ListViewProps) {
       navigateTo(file.path);
     } else {
       await window.electronAPI.openFile(file.path);
-      recordBehavior('open-file', { path: file.path, fileName: file.name });
+      recordBehavior('open', [file.path], 'success');
     }
   };
 
-  const handleClick = (e: React.MouseEvent, file: FileItem) => {
+  const handleClick = async (e: React.MouseEvent, file: FileItem) => {
     toggleFileSelection(file, e.metaKey || e.ctrlKey);
 
     // Record behavior
     if (file.isDirectory) {
-      recordBehavior('select-directory', { path: file.path, fileName: file.name });
+      // ls command - need to get directory contents
+      const dirResult = await window.electronAPI.readDirectory(file.path);
+      const contentsStr = (dirResult.success && dirResult.data)
+        ? dirResult.data.map(f => [
+            f.name,
+            f.isDirectory ? 'directory' : 'file',
+            f.size.toString(),
+            f.modified || '',
+            f.created || ''
+          ].join('\t')).join('\n')
+        : (dirResult.error || 'failed');
+      recordBehavior('ls', [file.path], contentsStr);
     } else {
-      recordBehavior('select-file', { path: file.path, fileName: file.name });
+      // file command - include file meta info as string
+      const metaStr = [
+        file.name,
+        file.isDirectory ? 'directory' : 'file',
+        file.size.toString(),
+        file.modified || '',
+        file.created || '',
+        file.isSymlink ? 'symlink' : 'regular'
+      ].join('\t');
+      recordBehavior('file', [file.path], metaStr);
     }
   };
 
@@ -114,11 +134,7 @@ export function ListView({ files }: ListViewProps) {
         
         const result = await window.electronAPI.moveItem(file.path, destPath);
         if (result.success) {
-          recordBehavior('move-file', {
-            oldPath: file.path,
-            newPath: destPath,
-            fileName: file.name,
-          });
+          recordBehavior('mv', [file.path, destPath], 'success');
         }
       }
 
@@ -220,11 +236,7 @@ function RenameInput({ file, onComplete }: RenameInputProps) {
       );
       const result = await window.electronAPI.renameItem(file.path, newPath);
       if (result.success) {
-        recordBehavior('rename-file', {
-          oldPath: file.path,
-          newPath,
-          fileName: newName
-        });
+        recordBehavior('mv', [file.path, newPath], 'success');
         const dirResult = await window.electronAPI.readDirectory(currentPath);
         if (dirResult.success && dirResult.data) {
           setFiles(dirResult.data);

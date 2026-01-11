@@ -45,13 +45,22 @@ export function ColumnView({ files }: ColumnViewProps) {
 
     // Record behavior
     if (file.isDirectory) {
-      recordBehavior('change-directory', { path: file.path, fileName: file.name });
+      recordBehavior('cd', [file.path], 'success');
     } else {
-      // When selecting a file in a parent column, also record change-directory to that directory
+      // When selecting a file in a parent column, also record cd to that directory
       if (columnIndex < columns.length - 1) {
-        recordBehavior('change-directory', { path: columns[columnIndex].path });
+        recordBehavior('cd', [columns[columnIndex].path], 'success');
       }
-      recordBehavior('select-file', { path: file.path, fileName: file.name });
+      // file command - include file meta info as string
+      const metaStr = [
+        file.name,
+        file.isDirectory ? 'directory' : 'file',
+        file.size.toString(),
+        file.modified || '',
+        file.created || '',
+        file.isSymlink ? 'symlink' : 'regular'
+      ].join('\t');
+      recordBehavior('file', [file.path], metaStr);
     }
 
     // Update columns - remove any columns after the clicked one
@@ -97,7 +106,7 @@ export function ColumnView({ files }: ColumnViewProps) {
       navigateTo(file.path);
     } else {
       await window.electronAPI.openFile(file.path);
-      recordBehavior('open-file', { path: file.path, fileName: file.name });
+      recordBehavior('open', [file.path], 'success');
     }
   };
 

@@ -12,6 +12,8 @@
  *   npm run test behavior-queue    # 运行 behavior-queue.test.ts
  *   npm run test behavior2intent   # 运行 behavior2intent-api.test.ts
  *   npm run test annotation-csv    # 运行 annotation-csv.test.ts
+ *   npm run test clear-behaviors   # 运行 clear-behaviors.test.ts
+ *   npm run test record-behavior-trigger  # 运行 record-behavior-trigger.test.ts
  *
  * 直接运行:
  *   npx tsx test/runner.ts claude-sdk
@@ -32,6 +34,8 @@ const testFiles: Record<string, string> = {
   'behavior-queue': 'behavior-queue.test.ts',
   'behavior2intent': 'behavior2intent-api.test.ts',
   'annotation-csv': 'annotation-csv.test.ts',
+  'clear-behaviors': 'clear-behaviors.test.ts',
+  'record-behavior-trigger': 'record-behavior-trigger.test.ts',
 };
 
 function getAllTestNames(): string[] {
