@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useFileStore } from '../store/useFileStore';
 import { Sparkles, Settings, Tag, Send, Loader2, Trash2 } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { AISettingsModal } from './modals/AISettingsModal';
 import { AIPromptCard } from './AIPromptCard';
 import { AnnotationCard } from './AnnotationCard';
+
+const MIN_WIDTH = 200;
+const MAX_WIDTH = 600;
+const DEFAULT_WIDTH = 280;
+const STORAGE_KEY = 'ai-panel-width';
 
 export function AIPanel() {
   const { 
@@ -23,6 +28,14 @@ export function AIPanel() {
   
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [width, setWidth] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, parseInt(saved, 10))) : DEFAULT_WIDTH;
+  });
+  const [isResizing, setIsResizing] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const startXRef = useRef<number>(0);
+  const startWidthRef = useRef<number>(0);
   
   const isAnnotationMode = aiSettings?.useMode === 'annotation';
 
@@ -30,6 +43,45 @@ export function AIPanel() {
   useEffect(() => {
     loadAISettings();
   }, [loadAISettings]);
+
+  // 保存宽度到 localStorage
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, width.toString());
+  }, [width]);
+
+  // 处理拖动调整宽度
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+    startXRef.current = e.clientX;
+    startWidthRef.current = width;
+  }, [width]);
+
+  useEffect(() => {
+    if (!isResizing) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const diff = startXRef.current - e.clientX; // 向左拖动时 diff 为正
+      const newWidth = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, startWidthRef.current + diff));
+      setWidth(newWidth);
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(false);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isResizing]);
   
   // 当切换到标注模式时，加载意图列表
   useEffect(() => {
@@ -64,8 +116,8 @@ export function AIPanel() {
       <AnimatePresence mode="popLayout">
         {aiPrompts.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-gray-400 px-4">
-            <Sparkles size={32} className="mb-3 opacity-50" />
-            <p className="text-sm">
+            <Sparkles size={24} className="mb-3 opacity-50" />
+            <p className="text-xs">
               AI 助手正在观察您的操作...
             </p>
             <p className="text-xs mt-2 opacity-75">
@@ -86,13 +138,13 @@ export function AIPanel() {
     <>
       {annotationLoading ? (
         <div className="flex flex-col items-center justify-center h-full text-center text-gray-400 px-4">
-          <Loader2 size={32} className="mb-3 animate-spin text-primary" />
-          <p className="text-sm">加载意图列表...</p>
+          <Loader2 size={24} className="mb-3 animate-spin text-primary" />
+          <p className="text-xs">加载意图列表...</p>
         </div>
       ) : intentAnnotations.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-full text-center text-gray-400 px-4">
-          <Tag size={32} className="mb-3 opacity-50" />
-          <p className="text-sm">暂无意图内容</p>
+          <Tag size={24} className="mb-3 opacity-50" />
+          <p className="text-xs">暂无意图内容</p>
           <p className="text-xs mt-2 opacity-75">
             请在设置中配置意图内容 CSV 路径
           </p>
@@ -145,7 +197,15 @@ export function AIPanel() {
   );
 
   return (
-    <div className="ai-panel w-[280px] flex-shrink-0 flex flex-col">
+    <div className="ai-panel flex-shrink-0 flex flex-col relative" style={{ width: `${width}px` }} ref={panelRef}>
+      {/* Resizer */}
+      <div
+        className={`absolute left-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/50 transition-colors z-10 ${
+          isResizing ? 'bg-primary' : ''
+        }`}
+        onMouseDown={handleMouseDown}
+      />
+      
       {/* AI Settings Modal */}
       <AISettingsModal />
       
@@ -154,24 +214,24 @@ export function AIPanel() {
         <div className="flex items-center gap-2">
           <div className="relative">
             {isAnnotationMode ? (
-              <Tag size={20} className="text-amber-500" />
+              <Tag size={16} className="text-amber-500" />
             ) : (
-              <Sparkles size={20} className="text-primary sparkle" />
+              <Sparkles size={16} className="text-primary sparkle" />
             )}
-            <div className={`absolute -top-1 -right-1 w-2 h-2 rounded-full ${
+            <div className={`absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full ${
               isAnnotationMode ? 'bg-amber-400' : 'bg-green-400'
             }`} />
           </div>
-          <span className="font-medium text-sm">
+          <span className="font-medium text-xs">
             {isAnnotationMode ? '数据标注' : 'AI 助手'}
           </span>
         </div>
         <button
           onClick={() => setShowAISettingsModal(true)}
-          className="p-1.5 rounded-md hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+          className="p-1 rounded-md hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
           title="AI 设置"
         >
-          <Settings size={16} />
+          <Settings size={14} />
         </button>
       </div>
 

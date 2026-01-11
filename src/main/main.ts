@@ -715,7 +715,7 @@ ipcMain.handle('append-annotation-to-csv', async (_, csvPath: string, annotation
 });
 
 // Claude Agent SDK integration
-ipcMain.handle('invoke-claude-agent', async (_, prompt: string) => {
+ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: string) => {
   try {
     // Get AI settings from store
     const store = await getStore();
@@ -737,6 +737,22 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string) => {
       };
     }
 
+    // Use current path if provided, otherwise fall back to home directory
+    // Ensure the path exists and is a directory
+    let workingDir = currentPath || os.homedir();
+    try {
+      const stats = await fs.promises.stat(workingDir);
+      if (!stats.isDirectory()) {
+        // If currentPath is a file, use its parent directory
+        workingDir = path.dirname(workingDir);
+      }
+    } catch {
+      // If path doesn't exist, fall back to home directory
+      workingDir = os.homedir();
+    }
+
+    console.log('Using working directory:', workingDir);
+
     // Load SDK dynamically (ESM module)
     const query = await loadClaudeAgentSDK();
 
@@ -752,10 +768,13 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string) => {
       prompt,
       options: {
         model: modelName,
-        cwd: os.homedir(),
+        cwd: workingDir,
         permissionMode: 'bypassPermissions',
         allowDangerouslySkipPermissions: true,
-        maxTurns: 5,
+        // Enable necessary tools: file read, file write, web search, and other common tools
+        tools: ['Read', 'Write', 'WebFetch', 'Bash', 'Grep', 'Glob', 'Edit'],
+        // Auto-allow these tools without prompting
+        allowedTools: ['Read', 'Write', 'WebFetch', 'Bash', 'Grep', 'Glob', 'Edit'],
         // Pass environment variables to the subprocess for claude-code-router compatibility
         env: {
           ...process.env,
@@ -767,23 +786,101 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string) => {
     });
 
     // Collect all messages from the async generator
+    let messageCount = 0;
+    const truncateText = (text: string, maxLength: number = 200): string => {
+      if (text.length <= maxLength) return text;
+      return text.substring(0, maxLength) + '...';
+    };
+
     for await (const message of queryIterator) {
+      messageCount++;
+      const messageInfo: Record<string, unknown> = {
+        index: messageCount,
+        type: message.type,
+      };
+
+      // Add common fields
+      if ('uuid' in message) messageInfo.uuid = (message as { uuid?: string }).uuid;
+      if ('session_id' in message) messageInfo.session_id = (message as { session_id?: string }).session_id;
+
       if (message.type === 'assistant') {
         // Extract text content from assistant message
         const content = message.message.content;
+        messageInfo.contentType = Array.isArray(content) ? 'array' : typeof content;
+        
         if (Array.isArray(content)) {
-          for (const block of content) {
+          messageInfo.contentBlocks = content.length;
+          for (let i = 0; i < content.length; i++) {
+            const block = content[i];
             if ('text' in block && typeof block.text === 'string') {
-              messages.push(block.text);
+              const text = block.text;
+              messages.push(text);
+              messageInfo[`block_${i + 1}`] = {
+                type: block.type || 'text',
+                length: text.length,
+                preview: truncateText(text, 150),
+              };
+            } else if ('type' in block) {
+              messageInfo[`block_${i + 1}`] = {
+                type: (block as { type?: string }).type || 'unknown',
+                hasText: 'text' in block,
+              };
             }
           }
+        } else if (typeof content === 'string') {
+          messages.push(content);
+          messageInfo.content = {
+            length: content.length,
+            preview: truncateText(content, 150),
+          };
         }
+        console.log(`📩 [${messageCount}] Assistant Message:`, messageInfo);
       } else if (message.type === 'result') {
-        if (message.subtype === 'success' && message.result) {
-          messages.push(message.result);
+        messageInfo.subtype = message.subtype;
+        messageInfo.isError = message.is_error || false;
+        messageInfo.duration = message.duration_ms ? `${message.duration_ms}ms` : 'N/A';
+        messageInfo.apiDuration = message.duration_api_ms ? `${message.duration_api_ms}ms` : 'N/A';
+        messageInfo.numTurns = message.num_turns || 0;
+        messageInfo.totalCost = message.total_cost_usd ? `$${message.total_cost_usd.toFixed(6)}` : 'N/A';
+
+        if (message.subtype === 'success') {
+          if (message.result) {
+            const result = typeof message.result === 'string' ? message.result : String(message.result);
+            messages.push(result);
+            messageInfo.result = {
+              type: typeof message.result,
+              length: result.length,
+              preview: truncateText(result, 150),
+            };
+            console.log(`✅ [${messageCount}] Result (Success):`, messageInfo);
+          } else {
+            console.log(`⚠️  [${messageCount}] Result (Success, but empty):`, messageInfo);
+          }
+        } else {
+          // Error subtypes: 'error_during_execution' | 'error_max_turns' | 'error_max_budget_usd' | 'error_max_structured_output_retries'
+          messageInfo.errorSubtype = message.subtype;
+          console.error(`❌ [${messageCount}] Result (Error):`, messageInfo);
         }
+      } else if (message.type === 'system') {
+        const systemMessage = message as { subtype?: string; [key: string]: unknown };
+        messageInfo.subtype = systemMessage.subtype || 'unknown';
+        if (systemMessage.subtype === 'compact_boundary' && 'compact_metadata' in systemMessage) {
+          messageInfo.compactMetadata = systemMessage.compact_metadata;
+        }
+        console.log(`🔧 [${messageCount}] System Message:`, messageInfo);
+      } else if (message.type === 'user') {
+        const userMessage = message as { content?: unknown; [key: string]: unknown };
+        if (Array.isArray(userMessage.content)) {
+          messageInfo.contentBlocks = userMessage.content.length;
+        }
+        console.log(`👤 [${messageCount}] User Message:`, messageInfo);
+      } else {
+        // Other message types
+        console.log(`📨 [${messageCount}] Other Message (${message.type}):`, messageInfo);
       }
     }
+
+    console.log(`\n📊 消息收集完成: 共收到 ${messageCount} 条消息，提取了 ${messages.length} 条文本内容\n`);
 
     return {
       success: true,

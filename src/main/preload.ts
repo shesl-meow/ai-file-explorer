@@ -45,7 +45,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   notifyFileChange: (changedPath: string) => ipcRenderer.invoke('notify-file-change', changedPath),
   
   // Claude Agent SDK
-  invokeClaudeAgent: (prompt: string) => ipcRenderer.invoke('invoke-claude-agent', prompt),
+  invokeClaudeAgent: (prompt: string, currentPath?: string) => ipcRenderer.invoke('invoke-claude-agent', prompt, currentPath),
   
   // AI Settings
   saveAISettings: (settings: AISettings) => ipcRenderer.invoke('save-ai-settings', settings),

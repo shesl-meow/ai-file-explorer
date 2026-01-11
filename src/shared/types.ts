@@ -128,7 +128,7 @@ export interface ElectronAPI {
   notifyFileChange: (changedPath: string) => Promise<{ success: boolean }>;
   
   // Claude Agent SDK
-  invokeClaudeAgent: (prompt: string) => Promise<{ success: boolean; data?: string; error?: string }>;
+  invokeClaudeAgent: (prompt: string, currentPath?: string) => Promise<{ success: boolean; data?: string; error?: string }>;
   
   // AI Settings
   saveAISettings: (settings: AISettings) => Promise<{ success: boolean }>;
