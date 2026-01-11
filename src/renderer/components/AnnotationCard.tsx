@@ -5,21 +5,21 @@ import { IntentAnnotation } from '../types';
 
 interface AnnotationCardProps {
   annotation: IntentAnnotation;
-  onLabelChange: (intent: string, label: number | null) => void;
+  onLabelChange: (id: string, label: number | null) => void;
 }
 
 export const AnnotationCard = forwardRef<HTMLDivElement, AnnotationCardProps>(
   ({ annotation, onLabelChange }, ref) => {
-    const { intent, label } = annotation;
+    const { id, intent_text, label } = annotation;
 
     const handlePositive = () => {
       // 如果已经是正例，则取消标注
-      onLabelChange(intent, label === 1 ? null : 1);
+      onLabelChange(id, label === 1 ? null : 1);
     };
 
     const handleNegative = () => {
       // 如果已经是负例，则取消标注
-      onLabelChange(intent, label === 0 ? null : 0);
+      onLabelChange(id, label === 0 ? null : 0);
     };
 
     // 根据标注状态获取卡片样式
@@ -69,7 +69,7 @@ export const AnnotationCard = forwardRef<HTMLDivElement, AnnotationCardProps>(
       >
         {/* 意图内容 */}
         <p className="text-sm text-gray-700 leading-relaxed mb-3 font-medium">
-          {intent}
+          {intent_text}
         </p>
 
         {/* 标注按钮和状态 */}

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData } from '../types';
+import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorType, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent } from '../types';
 
 interface FileStore {
   // Current state
@@ -35,7 +35,7 @@ interface FileStore {
   showAISettingsModal: boolean;
   
   // 标注功能
-  intentsList: string[];  // 从 CSV 加载的意图列表
+  intentsList: Intent[];  // 从 API 加载的意图列表
   intentAnnotations: IntentAnnotation[];  // 当前标注状态
   annotationLoading: boolean;  // 标注加载状态
   
@@ -92,8 +92,8 @@ interface FileStore {
   loadAISettings: () => Promise<void>;
   
   // 标注功能
-  loadIntentsFromCsv: (csvPath: string) => Promise<void>;
-  setIntentAnnotation: (intent: string, label: number | null) => void;
+  loadIntentsFromApi: (token: string) => Promise<void>;
+  setIntentAnnotation: (id: string, label: number | null) => void;
   submitAnnotations: () => Promise<{ success: boolean; error?: string }>;
   clearAnnotations: () => void;
   clearBehaviors: () => void;  // 清空行为追踪
@@ -302,15 +302,19 @@ export const useFileStore = create<FileStore>((set, get) => ({
   },
   
   // 标注功能
-  loadIntentsFromCsv: async (csvPath: string) => {
+  loadIntentsFromApi: async (token: string) => {
     set({ annotationLoading: true });
     try {
-      const result = await window.electronAPI.loadIntentsFromCsv(csvPath);
+      const result = await window.electronAPI.loadIntentsFromApi(token);
       if (result.success && result.data) {
         const intents = result.data;
         set({
           intentsList: intents,
-          intentAnnotations: intents.map(intent => ({ intent, label: null })),
+          intentAnnotations: intents.map(intent => ({ 
+            id: intent.id, 
+            intent_text: intent.intent_text, 
+            label: null 
+          })),
         });
       } else {
         console.error('Failed to load intents:', result.error);
@@ -322,10 +326,10 @@ export const useFileStore = create<FileStore>((set, get) => ({
     }
   },
   
-  setIntentAnnotation: (intent: string, label: number | null) => {
+  setIntentAnnotation: (id: string, label: number | null) => {
     set((state) => ({
       intentAnnotations: state.intentAnnotations.map(item =>
-        item.intent === intent ? { ...item, label } : item
+        item.id === id ? { ...item, label } : item
       ),
     }));
   },
@@ -352,7 +356,8 @@ export const useFileStore = create<FileStore>((set, get) => ({
       for (const item of annotatedIntents) {
         const annotation: AnnotationData = {
           behaviors: behaviorsJson,
-          intent: item.intent,
+          intent_id: item.id,
+          intent_text: item.intent_text,
           label: item.label!,
         };
         
@@ -378,7 +383,11 @@ export const useFileStore = create<FileStore>((set, get) => ({
   
   clearAnnotations: () => {
     set((state) => ({
-      intentAnnotations: state.intentsList.map(intent => ({ intent, label: null })),
+      intentAnnotations: state.intentsList.map(intent => ({ 
+        id: intent.id, 
+        intent_text: intent.intent_text, 
+        label: null 
+      })),
       // 不清空 behaviors，保留行为追踪
       // behaviors: [],
       aiPrompts: [],

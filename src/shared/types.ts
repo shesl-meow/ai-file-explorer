@@ -24,20 +24,27 @@ export interface AISettings {
   modelName: string;
   behaviorApiToken: string;  // Token for behavior2intent API
   useMode: UseMode;  // 使用模式：推理 or 标注
-  intentsCsvPath?: string;  // 意图内容 CSV 文件路径
   annotationCsvPath?: string;  // 标注数据输出 CSV 文件路径
+}
+
+// 意图记录（用于前端显示，从 IntentRecord 转换而来）
+export interface Intent {
+  id: string;  // 从 IntentRecord.id 转换而来（number -> string）
+  intent_text: string;
 }
 
 // 标注数据类型
 export interface AnnotationData {
   behaviors: string;  // 行为序列 JSON 字符串
-  intent: string;  // 意图内容
+  intent_id: string;  // 意图 ID
+  intent_text: string;  // 意图内容
   label: number;  // 1 = 正例, 0 = 负例
 }
 
 // 意图标注状态
 export interface IntentAnnotation {
-  intent: string;
+  id: string;  // 意图 ID
+  intent_text: string;  // 意图内容文本
   label: number | null;  // null = 未标注, 1 = 正例, 0 = 负例
 }
 
@@ -50,6 +57,10 @@ export interface NetworkConnection {
   port: string;
   path: string;
 }
+
+// ============================================================================
+// Behavior2Intent API Types (matching Python schemas.py)
+// ============================================================================
 
 // Behavior types for AI tracking
 export type BehaviorType = 
@@ -64,17 +75,53 @@ export type BehaviorType =
   | 'rename-file'
   | 'create-folder';
 
+// Behavior details
+export interface BehaviorDetails {
+  path?: string;
+  oldPath?: string;
+  newPath?: string;
+  fileName?: string;
+}
+
 // Behavior record
 export interface BehaviorRecord {
   type: BehaviorType;
-  timestamp: number;
-  details: {
-    path?: string;
-    oldPath?: string;
-    newPath?: string;
-    fileName?: string;
-  };
+  timestamp: number;  // 时间戳（毫秒）
+  details: BehaviorDetails;
   windowId?: number;
+}
+
+// Behavior2Intent API Request
+export interface Behavior2IntentRequest {
+  behaviors: BehaviorRecord[];  // 行为记录列表，至少1条
+}
+
+// Behavior2Intent API Response
+export interface Behavior2IntentResponse {
+  intent: string;  // 生成的意图文本
+  success: boolean;
+  error?: string;
+}
+
+// Prompt pair
+export interface PromptPair {
+  system_prompt: string;
+  user_prompt: string;
+}
+
+// Intent record (from API)
+export interface IntentRecord {
+  id: number;  // 意图ID
+  intent_text: string;  // 意图文本标识
+  user_prompt_template: string;  // 用户提示词模板
+  system_prompt_template: string;  // 系统提示词模板
+}
+
+// Intent list API Response
+export interface IntentListResponse {
+  intents: IntentRecord[];  // 意图记录列表
+  success: boolean;
+  error?: string;
 }
 
 // AI Prompt status
@@ -134,8 +181,8 @@ export interface ElectronAPI {
   saveAISettings: (settings: AISettings) => Promise<{ success: boolean }>;
   getAISettings: () => Promise<AISettings | null>;
   
-  // CSV 操作 (标注功能)
-  loadIntentsFromCsv: (csvPath: string) => Promise<{ success: boolean; data?: string[]; error?: string }>;
+  // 意图列表操作 (标注功能)
+  loadIntentsFromApi: (token: string) => Promise<{ success: boolean; data?: Intent[]; error?: string }>;
   appendAnnotationToCsv: (csvPath: string, annotation: AnnotationData) => Promise<{ success: boolean; error?: string }>;
   
   // Behavior to Prompt (Main Process version)

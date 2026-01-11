@@ -5,7 +5,7 @@ import { Settings, Eye, EyeOff, FileText } from 'lucide-react';
 import { UseMode } from '../../types';
 
 export function AISettingsModal() {
-  const { showAISettingsModal, setShowAISettingsModal, aiSettings, saveAISettings, loadAISettings, loadIntentsFromCsv } = useFileStore();
+  const { showAISettingsModal, setShowAISettingsModal, aiSettings, saveAISettings, loadAISettings, loadIntentsFromApi } = useFileStore();
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [modelName, setModelName] = useState('');
@@ -16,7 +16,6 @@ export function AISettingsModal() {
   
   // 使用模式相关状态
   const [useMode, setUseMode] = useState<UseMode>('inference');
-  const [intentsCsvPath, setIntentsCsvPath] = useState('');
   const [annotationCsvPath, setAnnotationCsvPath] = useState('');
 
   // Load settings when modal opens
@@ -35,7 +34,6 @@ export function AISettingsModal() {
       setModelName(aiSettings.modelName || '');
       setBehaviorApiToken(aiSettings.behaviorApiToken || '');
       setUseMode(aiSettings.useMode || 'inference');
-      setIntentsCsvPath(aiSettings.intentsCsvPath || '');
       setAnnotationCsvPath(aiSettings.annotationCsvPath || '');
     }
   }, [showAISettingsModal, aiSettings]);
@@ -49,15 +47,14 @@ export function AISettingsModal() {
         modelName: modelName || aiSettings?.modelName || '',
         behaviorApiToken: behaviorApiToken || aiSettings?.behaviorApiToken || '',
         useMode: useMode,
-        intentsCsvPath: intentsCsvPath || aiSettings?.intentsCsvPath || '',
         annotationCsvPath: annotationCsvPath || aiSettings?.annotationCsvPath || '',
       };
       
       await saveAISettings(newSettings);
       
       // 如果是标注模式，加载意图列表
-      if (useMode === 'annotation' && newSettings.intentsCsvPath) {
-        await loadIntentsFromCsv(newSettings.intentsCsvPath);
+      if (useMode === 'annotation' && newSettings.behaviorApiToken) {
+        await loadIntentsFromApi(newSettings.behaviorApiToken);
       }
       
       handleClose();
@@ -76,7 +73,6 @@ export function AISettingsModal() {
     setShowApiKey(false);
     setShowBehaviorToken(false);
     setUseMode('inference');
-    setIntentsCsvPath('');
     setAnnotationCsvPath('');
   };
 
@@ -213,29 +209,16 @@ export function AISettingsModal() {
 
               {/* 标注模式配置 */}
               {useMode === 'annotation' && (
-                <>
-                  <div className="modal-input-fix">
-                    <label>意图内容 CSV 路径 {aiSettings?.intentsCsvPath && <span className="text-green-500 text-xs ml-1">已配置</span>}</label>
-                    <input
-                      type="text"
-                      placeholder={aiSettings?.intentsCsvPath || '例如: /path/to/intents.csv'}
-                      value={intentsCsvPath}
-                      onChange={(e) => setIntentsCsvPath(e.target.value)}
-                    />
-                    <p className="text-xs text-gray-400 mt-1">每行一个意图内容的 CSV 文件路径</p>
-                  </div>
-
-                  <div className="modal-input-fix">
-                    <label>标注数据输出 CSV 路径 {aiSettings?.annotationCsvPath && <span className="text-green-500 text-xs ml-1">已配置</span>}</label>
-                    <input
-                      type="text"
-                      placeholder={aiSettings?.annotationCsvPath || '例如: /path/to/annotations.csv'}
-                      value={annotationCsvPath}
-                      onChange={(e) => setAnnotationCsvPath(e.target.value)}
-                    />
-                    <p className="text-xs text-gray-400 mt-1">标注完成后数据将追加写入此文件</p>
-                  </div>
-                </>
+                <div className="modal-input-fix">
+                  <label>标注数据输出 CSV 路径 {aiSettings?.annotationCsvPath && <span className="text-green-500 text-xs ml-1">已配置</span>}</label>
+                  <input
+                    type="text"
+                    placeholder={aiSettings?.annotationCsvPath || '例如: /path/to/annotations.csv'}
+                    value={annotationCsvPath}
+                    onChange={(e) => setAnnotationCsvPath(e.target.value)}
+                  />
+                  <p className="text-xs text-gray-400 mt-1">标注完成后数据将追加写入此文件。意图列表将从服务端 API 自动加载。</p>
+                </div>
               )}
 
               <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3">

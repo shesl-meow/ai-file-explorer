@@ -5,8 +5,13 @@
  * 运行: npm run test:behavior2intent
  */
 
+import * as dotenv from 'dotenv';
+import * as path from 'path';
 import { BehaviorRecord } from '../src/shared/types';
 import { behaviorListToPrompt, setAISettingsGetter } from '../src/main/services/behaviorPromptService';
+
+// Load environment variables
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 // ============================================================================
 // Constants
@@ -97,7 +102,7 @@ async function testMockSuccessfulRequest(): Promise<boolean> {
     
     const token = 'test-token-123';
     setAISettingsGetter(async () => ({
-      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token
+      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
     const behaviors = [createMockBehavior('A'), createMockBehavior('B')];
@@ -135,7 +140,7 @@ async function testMockApiError(): Promise<boolean> {
     
     const token = 'invalid-token';
     setAISettingsGetter(async () => ({
-      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token
+      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
     const behaviors = [createMockBehavior('A')];
@@ -230,7 +235,7 @@ async function testRequestFormat(): Promise<boolean> {
     const behaviors = [createMockBehavior('test')];
     const token = 'my-secret-token';
     setAISettingsGetter(async () => ({
-      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token
+      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
     await behaviorListToPrompt(behaviors);
@@ -285,7 +290,7 @@ async function testRealNetworkRequest(): Promise<boolean> {
   
   try {
     setAISettingsGetter(async () => ({
-      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token
+      baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
     const behaviors = [

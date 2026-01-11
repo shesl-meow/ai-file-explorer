@@ -22,7 +22,7 @@ export function AIPanel() {
     annotationLoading,
     setIntentAnnotation,
     submitAnnotations,
-    loadIntentsFromCsv,
+    loadIntentsFromApi,
     clearBehaviors,
   } = useFileStore();
   
@@ -85,10 +85,10 @@ export function AIPanel() {
   
   // 当切换到标注模式时，加载意图列表
   useEffect(() => {
-    if (isAnnotationMode && aiSettings?.intentsCsvPath && intentAnnotations.length === 0) {
-      loadIntentsFromCsv(aiSettings.intentsCsvPath);
+    if (isAnnotationMode && aiSettings?.behaviorApiToken && intentAnnotations.length === 0) {
+      loadIntentsFromApi(aiSettings.behaviorApiToken);
     }
-  }, [isAnnotationMode, aiSettings?.intentsCsvPath, intentAnnotations.length, loadIntentsFromCsv]);
+  }, [isAnnotationMode, aiSettings?.behaviorApiToken, intentAnnotations.length, loadIntentsFromApi]);
   
   // 提交标注数据
   const handleSubmitAnnotations = async () => {
@@ -146,14 +146,14 @@ export function AIPanel() {
           <Tag size={24} className="mb-3 opacity-50" />
           <p className="text-xs">暂无意图内容</p>
           <p className="text-xs mt-2 opacity-75">
-            请在设置中配置意图内容 CSV 路径
+            请确保已配置 Behavior API Token
           </p>
         </div>
       ) : (
         <AnimatePresence mode="popLayout">
           {intentAnnotations.map((annotation) => (
             <AnnotationCard
-              key={annotation.intent}
+              key={annotation.id}
               annotation={annotation}
               onLabelChange={setIntentAnnotation}
             />

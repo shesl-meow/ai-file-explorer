@@ -51,8 +51,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveAISettings: (settings: AISettings) => ipcRenderer.invoke('save-ai-settings', settings),
   getAISettings: () => ipcRenderer.invoke('get-ai-settings'),
   
-  // CSV 操作 (标注功能)
-  loadIntentsFromCsv: (csvPath: string) => ipcRenderer.invoke('load-intents-from-csv', csvPath),
+  // 意图列表操作 (标注功能)
+  loadIntentsFromApi: (token: string) => ipcRenderer.invoke('load-intents-from-api', token),
   appendAnnotationToCsv: (csvPath: string, annotation: AnnotationData) => 
     ipcRenderer.invoke('append-annotation-to-csv', csvPath, annotation),
   

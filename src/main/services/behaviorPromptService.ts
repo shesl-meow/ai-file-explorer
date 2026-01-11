@@ -5,7 +5,13 @@
  * 采用 Producer-Consumer 模式，确保请求串行执行并自动合并
  */
 
-import { BehaviorRecord, AIPrompt, AISettings } from '../../shared/types';
+import { 
+  BehaviorRecord, 
+  AIPrompt, 
+  AISettings,
+  Behavior2IntentRequest,
+  Behavior2IntentResponse
+} from '../../shared/types';
 
 // ============================================================================
 // Types
@@ -22,12 +28,6 @@ export interface PromptResultCallback {
 
 // AISettings getter
 export type AISettingsGetter = () => Promise<AISettings | null>;
-
-interface Behavior2IntentResponse {
-  intent?: string;
-  error?: string;
-  success?: boolean;
-}
 
 // Global settings getter reference
 let globalAISettingsGetter: AISettingsGetter | null = null;
@@ -62,13 +62,15 @@ export async function behaviorListToPrompt(behaviors: BehaviorRecord[]): Promise
   }
   
   try {
+    const requestBody: Behavior2IntentRequest = { behaviors };
+    
     const response = await fetch(BEHAVIOR2INTENT_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`,
       },
-      body: JSON.stringify({ behaviors }),
+      body: JSON.stringify(requestBody),
     });
     
     if (!response.ok) {

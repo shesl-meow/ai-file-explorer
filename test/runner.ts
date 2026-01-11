@@ -17,9 +17,13 @@
  *   npx tsx test/runner.ts claude-sdk
  */
 
+import * as dotenv from 'dotenv';
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawn } from 'child_process';
+
+// Load environment variables from .env file
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 // 测试文件映射
 const testFiles: Record<string, string> = {
