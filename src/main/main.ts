@@ -2,15 +2,22 @@ import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
-import type { 
-  AISettings, 
-  NetworkConnection, 
-  BehaviorRecord, 
+import type {
+  AISettings,
+  NetworkConnection,
+  BehaviorRecord,
   AnnotationData,
   IntentRecord,
-  IntentListResponse
+  IntentListResponse,
+  ExecutionStep,
+  TaskResult
 } from '../shared/types';
-import { initBehaviorPromptQueue, setAISettingsGetter, pushBehaviors } from './services/behaviorPromptService';
+import { behaviorListToPrompt, setAISettingsGetter } from './services/behaviorPromptService';
+import {
+  initUnifiedTaskQueue,
+  pushInferenceTask,
+  pushExecutionTask
+} from './services/unifiedTaskQueue';
 
 // Dynamic import for ESM modules
 // Use Function constructor to bypass TypeScript's compilation of dynamic import to require()
@@ -321,19 +328,55 @@ function createMenu(): void {
 app.whenReady().then(async () => {
   // Log loaded AI settings (electron-store auto-loads from file)
   const store = await getStore();
-  
-  // Initialize behavior prompt queue
+
+  // Set AI settings getter for behavior prompt service
   setAISettingsGetter(async () => {
     const s = await getStore();
     return s.get('aiSettings');
   });
-  
-  const queue = initBehaviorPromptQueue();
-  queue.setResultCallback((data) => {
-    // Broadcast prompt update to all windows
+
+  // Initialize unified task queue with both inference and execution processors
+  const queue = initUnifiedTaskQueue(
+    // Inference processor (behavior -> prompt)
+    behaviorListToPrompt,
+    // Execution processor (Claude Agent) with streaming support
+    async (promptContent: string, currentPath: string | undefined, onStep: (step: ExecutionStep) => void) => {
+      return await invokeClaudeAgentInternal(promptContent, currentPath, onStep);
+    }
+  );
+
+  // Set result callback to broadcast to windows
+  queue.setResultCallback((result: TaskResult) => {
+    if (result.type === 'inference') {
+      // Broadcast inference result (new AI prompt)
+      windows.forEach(win => {
+        if (!win.isDestroyed()) {
+          win.webContents.send('behavior-prompt-updated', {
+            prompt: result.prompt,
+            behaviors: result.behaviors
+          });
+        }
+      });
+    } else {
+      // Broadcast execution completion
+      windows.forEach(win => {
+        if (!win.isDestroyed()) {
+          win.webContents.send('execution-task-completed', {
+            promptId: result.promptId,
+            success: result.success,
+            data: result.data,
+            error: result.error,
+          });
+        }
+      });
+    }
+  });
+
+  // Set streaming callback for real-time execution updates
+  queue.setStreamingCallback((promptId: string, step: ExecutionStep) => {
     windows.forEach(win => {
       if (!win.isDestroyed()) {
-        win.webContents.send('behavior-prompt-updated', data);
+        win.webContents.send('claude-agent-streaming', { promptId, step });
       }
     });
   });
@@ -571,7 +614,7 @@ ipcMain.handle('get-drives', async () => {
 ipcMain.handle('record-global-behavior', async (event, behavior: BehaviorRecord) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   behavior.windowId = win?.id;
-  
+
   // Add behavior to global list
   globalBehaviors.push(behavior);
   if (globalBehaviors.length > BEHAVIOR_WINDOW_SIZE) {
@@ -585,9 +628,9 @@ ipcMain.handle('record-global-behavior', async (event, behavior: BehaviorRecord)
     }
   });
 
-  // Trigger behaviorListToPrompt by pushing behaviors to queue
-  pushBehaviors(globalBehaviors);
-  
+  // Push inference task to unified queue
+  pushInferenceTask(globalBehaviors);
+
   return { success: true };
 });
 
@@ -668,10 +711,9 @@ ipcMain.handle('get-ai-settings', async () => {
   return settings;
 });
 
-// Behavior to Prompt (Main Process version)
+// Behavior to Prompt (Main Process version) - Legacy, now using unified queue
 ipcMain.handle('push-behaviors', async (_, behaviors: BehaviorRecord[]) => {
-  const queue = initBehaviorPromptQueue();
-  queue.push(behaviors);
+  pushInferenceTask(behaviors);
 });
 
 // Notify other windows about file changes (for cross-window drag/drop)
@@ -761,8 +803,12 @@ ipcMain.handle('append-annotation-to-csv', async (_, csvPath: string, annotation
   }
 });
 
-// Claude Agent SDK integration
-ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: string) => {
+// Claude Agent SDK integration - Internal function with streaming support
+async function invokeClaudeAgentInternal(
+  prompt: string,
+  currentPath: string | undefined,
+  onStep?: (step: ExecutionStep) => void
+): Promise<{ success: boolean; data?: string; error?: string }> {
   try {
     // Get AI settings from store
     const store = await getStore();
@@ -785,16 +831,13 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
     }
 
     // Use current path if provided, otherwise fall back to home directory
-    // Ensure the path exists and is a directory
     let workingDir = currentPath || os.homedir();
     try {
       const stats = await fs.promises.stat(workingDir);
       if (!stats.isDirectory()) {
-        // If currentPath is a file, use its parent directory
         workingDir = path.dirname(workingDir);
       }
     } catch {
-      // If path doesn't exist, fall back to home directory
       workingDir = os.homedir();
     }
 
@@ -804,13 +847,7 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
     const query = await loadClaudeAgentSDK();
 
     const messages: string[] = [];
-    
-    // Execute the query using Claude Agent SDK
-    // Pass environment variables to the subprocess for claude-code-router compatibility
-    // When using OpenAI-style API via claude-code-router:
-    // - ANTHROPIC_API_KEY should be empty string
-    // - ANTHROPIC_AUTH_TOKEN should contain the actual API key
-    // - ANTHROPIC_BASE_URL should point to the router endpoint
+
     const queryIterator = query({
       prompt,
       options: {
@@ -818,11 +855,8 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
         cwd: workingDir,
         permissionMode: 'bypassPermissions',
         allowDangerouslySkipPermissions: true,
-        // Enable necessary tools: file read, file write, web search, and other common tools
         tools: ['Read', 'Write', 'WebFetch', 'Bash', 'Grep', 'Glob', 'Edit'],
-        // Auto-allow these tools without prompting
         allowedTools: ['Read', 'Write', 'WebFetch', 'Bash', 'Grep', 'Glob', 'Edit'],
-        // Pass environment variables to the subprocess for claude-code-router compatibility
         env: {
           ...process.env,
           ANTHROPIC_BASE_URL: baseUrl,
@@ -832,7 +866,7 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
       }
     });
 
-    // Collect all messages from the async generator
+    // Process messages from the async generator
     let messageCount = 0;
     const truncateText = (text: string, maxLength: number = 200): string => {
       if (text.length <= maxLength) return text;
@@ -846,15 +880,13 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
         type: message.type,
       };
 
-      // Add common fields
       if ('uuid' in message) messageInfo.uuid = (message as { uuid?: string }).uuid;
       if ('session_id' in message) messageInfo.session_id = (message as { session_id?: string }).session_id;
 
       if (message.type === 'assistant') {
-        // Extract text content from assistant message
         const content = message.message.content;
         messageInfo.contentType = Array.isArray(content) ? 'array' : typeof content;
-        
+
         if (Array.isArray(content)) {
           messageInfo.contentBlocks = content.length;
           for (let i = 0; i < content.length; i++) {
@@ -862,20 +894,46 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
             if ('text' in block && typeof block.text === 'string') {
               const text = block.text;
               messages.push(text);
+
+              // Stream thinking/text step
+              onStep?.({
+                type: 'text',
+                content: text,
+                timestamp: Date.now(),
+              });
+
               messageInfo[`block_${i + 1}`] = {
                 type: block.type || 'text',
                 length: text.length,
                 preview: truncateText(text, 150),
               };
             } else if ('type' in block) {
+              const blockType = (block as { type?: string }).type || 'unknown';
+
+              // Handle tool_use blocks for streaming
+              if (blockType === 'tool_use' && 'name' in block) {
+                const toolBlock = block as { name?: string; input?: unknown };
+                onStep?.({
+                  type: 'tool_call',
+                  content: JSON.stringify(toolBlock.input || {}, null, 2),
+                  timestamp: Date.now(),
+                  toolName: toolBlock.name,
+                });
+              }
+
               messageInfo[`block_${i + 1}`] = {
-                type: (block as { type?: string }).type || 'unknown',
+                type: blockType,
                 hasText: 'text' in block,
               };
             }
           }
         } else if (typeof content === 'string') {
           messages.push(content);
+          onStep?.({
+            type: 'text',
+            content,
+            timestamp: Date.now(),
+          });
           messageInfo.content = {
             length: content.length,
             preview: truncateText(content, 150),
@@ -904,7 +962,6 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
             console.log(`⚠️  [${messageCount}] Result (Success, but empty):`, messageInfo);
           }
         } else {
-          // Error subtypes: 'error_during_execution' | 'error_max_turns' | 'error_max_budget_usd' | 'error_max_structured_output_retries'
           messageInfo.errorSubtype = message.subtype;
           console.error(`❌ [${messageCount}] Result (Error):`, messageInfo);
         }
@@ -920,9 +977,23 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
         if (Array.isArray(userMessage.content)) {
           messageInfo.contentBlocks = userMessage.content.length;
         }
+
+        // Handle tool_result from user messages
+        if (Array.isArray(userMessage.content)) {
+          for (const item of userMessage.content) {
+            if (item && typeof item === 'object' && 'type' in item && item.type === 'tool_result') {
+              const toolResult = item as { content?: string };
+              onStep?.({
+                type: 'tool_result',
+                content: toolResult.content || '',
+                timestamp: Date.now(),
+              });
+            }
+          }
+        }
+
         console.log(`👤 [${messageCount}] User Message:`, messageInfo);
       } else {
-        // Other message types
         console.log(`📨 [${messageCount}] Other Message (${message.type}):`, messageInfo);
       }
     }
@@ -938,4 +1009,15 @@ ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: st
     console.error('Claude Agent SDK error:', error);
     return { success: false, error: errorMessage };
   }
+}
+
+// Queue Claude Agent execution via unified task queue
+ipcMain.handle('queue-claude-agent', async (_, promptId: string, promptContent: string, currentPath?: string) => {
+  const taskId = pushExecutionTask(promptId, promptContent, currentPath);
+  return { success: true, taskId };
+});
+
+// Legacy direct invoke (backwards compatibility - not recommended for new code)
+ipcMain.handle('invoke-claude-agent', async (_, prompt: string, currentPath?: string) => {
+  return await invokeClaudeAgentInternal(prompt, currentPath);
 });

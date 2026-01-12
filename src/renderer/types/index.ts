@@ -11,7 +11,8 @@ export type {
   UseMode,
   AnnotationData,
   IntentAnnotation,
-  Intent
+  Intent,
+  ExecutionStep
 } from '../../shared/types';
 
 // View mode

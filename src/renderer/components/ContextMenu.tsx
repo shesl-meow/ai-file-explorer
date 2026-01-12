@@ -157,7 +157,7 @@ function ContextMenuContent({ x, y, file, onClose }: ContextMenuContentProps) {
       } else {
         const result = await window.electronAPI.moveItem(f.path, destPath);
         if (result.success) {
-          recordBehavior('mv', [f.path, destPath], 'success');
+          recordBehavior('mv', [`"${f.path}"`, `"${destPath}"`], 'success');
         }
       }
     }

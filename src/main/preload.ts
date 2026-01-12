@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
-import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings, AnnotationData, AIPrompt } from '../shared/types';
+import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings, AnnotationData, AIPrompt, ExecutionStep } from '../shared/types';
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
@@ -63,6 +63,24 @@ contextBridge.exposeInMainWorld('electronAPI', {
     const handler = (_: IpcRendererEvent, data: { prompt: AIPrompt }) => callback(data);
     ipcRenderer.on('behavior-prompt-updated', handler);
     return () => ipcRenderer.removeListener('behavior-prompt-updated', handler);
+  },
+
+  // Unified Task Queue - Queued Claude Agent execution
+  queueClaudeAgent: (promptId: string, promptContent: string, currentPath?: string) =>
+    ipcRenderer.invoke('queue-claude-agent', promptId, promptContent, currentPath),
+
+  // Streaming execution updates
+  onClaudeAgentStreaming: (callback: (data: { promptId: string; step: ExecutionStep }) => void) => {
+    const handler = (_: IpcRendererEvent, data: { promptId: string; step: ExecutionStep }) => callback(data);
+    ipcRenderer.on('claude-agent-streaming', handler);
+    return () => ipcRenderer.removeListener('claude-agent-streaming', handler);
+  },
+
+  // Execution task completion
+  onExecutionTaskCompleted: (callback: (data: { promptId: string; success: boolean; data?: string; error?: string }) => void) => {
+    const handler = (_: IpcRendererEvent, data: { promptId: string; success: boolean; data?: string; error?: string }) => callback(data);
+    ipcRenderer.on('execution-task-completed', handler);
+    return () => ipcRenderer.removeListener('execution-task-completed', handler);
   },
 
   // Event listeners

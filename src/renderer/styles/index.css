@@ -235,7 +235,7 @@
 
 /* Modal body styling */
 .modal-body-fix {
-  padding: 1.25rem !important;
+  padding: 0.75rem !important;
   overflow-y: auto !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
@@ -334,6 +334,44 @@
 
 .sparkle {
   animation: sparkle 2s ease-in-out infinite;
+}
+
+/* Shimmer breathing text animation for loading states */
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.shimmer-text {
+  background: linear-gradient(
+    90deg,
+    #6c757d 0%,
+    #adb5bd 50%,
+    #6c757d 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 2s infinite linear;
+}
+
+/* Pulse glow animation for executing state */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(0, 111, 238, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(0, 111, 238, 0);
+  }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
 }
 
 /* Drag and drop visual feedback */

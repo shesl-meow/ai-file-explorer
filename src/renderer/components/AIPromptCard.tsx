@@ -1,9 +1,9 @@
-import { useRef, forwardRef } from 'react';
-import { Play, X, Loader2, Square, CheckCircle } from 'lucide-react';
+import { useState, useRef, forwardRef, useEffect } from 'react';
+import { Play, X, Loader2, Square, CheckCircle, Edit3, FileText, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { AIPrompt } from '../types';
+import type { AIPrompt } from '../types';
 import { useFileStore } from '../store/useFileStore';
 
 interface AIPromptCardProps {
@@ -11,53 +11,42 @@ interface AIPromptCardProps {
 }
 
 export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ prompt }, ref) => {
-  const { updateAIPromptStatus, removeAIPrompt, currentPath } = useFileStore();
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const { updateAIPromptStatus, removeAIPrompt, queuePromptExecution, navigateTo } = useFileStore();
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedContent, setEditedContent] = useState(prompt.content);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Sync edited content when prompt content changes
+  useEffect(() => {
+    if (!isEditing) {
+      setEditedContent(prompt.content);
+    }
+  }, [prompt.content, isEditing]);
+
+  // Auto-resize textarea
+  useEffect(() => {
+    if (textareaRef.current && isEditing) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
+    }
+  }, [editedContent, isEditing]);
 
   const handleAccept = async () => {
-    console.log('handleAccept: ', prompt.id);
-    
-    // Create abort controller for cancellation
-    abortControllerRef.current = new AbortController();
-    
-    // Update status to executing
-    updateAIPromptStatus(prompt.id, 'executing');
-    
-    try {
-      // Call Claude Agent SDK via IPC with current path
-      const result = await window.electronAPI.invokeClaudeAgent(prompt.content, currentPath);
-      
-      // Check if aborted
-      if (abortControllerRef.current?.signal.aborted) {
-        return;
-      }
-      
-      if (result.success) {
-        console.log('Claude response:', result.data);
-        updateAIPromptStatus(prompt.id, 'executed', result.data);
-      } else {
-        console.error('Claude Agent error:', result.error);
-        updateAIPromptStatus(prompt.id, 'executed', undefined, result.error);
-      }
-    } catch (error) {
-      if (abortControllerRef.current?.signal.aborted) {
-        return;
-      }
-      console.error('Failed to invoke Claude Agent:', error);
-      updateAIPromptStatus(prompt.id, 'executed', undefined, String(error));
-    } finally {
-      abortControllerRef.current = null;
-    }
+    setIsEditing(false);
+    await queuePromptExecution(prompt.id, isEditing ? editedContent : undefined);
+  };
+
+  const handleSaveEdit = () => {
+    const { updateAIPromptContent } = useFileStore.getState();
+    updateAIPromptContent(prompt.id, editedContent);
+    setIsEditing(false);
   };
 
   const handleStop = () => {
-    console.log('Stopping execution:', prompt.id);
-    abortControllerRef.current?.abort();
     updateAIPromptStatus(prompt.id, 'init');
   };
 
   const handleReject = () => {
-    console.log('Rejected prompt:', prompt.id);
     updateAIPromptStatus(prompt.id, 'rejected');
   };
 
@@ -65,90 +54,98 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
     removeAIPrompt(prompt.id);
   };
 
-  // Markdown content renderer component
-  const MarkdownContent = ({ 
-    content, 
-    className = '',
-    textColor = 'text-gray-700',
-    headingColor = 'text-gray-900'
-  }: { 
-    content: string; 
-    className?: string;
-    textColor?: string;
-    headingColor?: string;
-  }) => {
-    const isGreen = className.includes('prose-green');
-    const isRed = className.includes('prose-red');
-    const baseTextColor = isGreen ? 'text-green-600' : isRed ? 'text-red-600' : textColor;
-    const baseHeadingColor = isGreen ? 'text-green-800' : isRed ? 'text-red-800' : headingColor;
-    
-    return (
-      <div className={`prose prose-sm max-w-none ${className}`}>
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            p: ({ children }) => <p className={`text-xs ${baseTextColor} leading-relaxed mb-2 last:mb-0`}>{children}</p>,
-            h1: ({ children }) => <h1 className={`text-base font-semibold ${baseHeadingColor} mb-2 mt-2`}>{children}</h1>,
-            h2: ({ children }) => <h2 className={`text-sm font-semibold ${baseHeadingColor} mb-2 mt-2`}>{children}</h2>,
-            h3: ({ children }) => <h3 className={`text-xs font-semibold ${baseHeadingColor} mb-1 mt-2`}>{children}</h3>,
-            ul: ({ children }) => <ul className="list-disc list-inside mb-2 space-y-1">{children}</ul>,
-            ol: ({ children }) => <ol className="list-decimal list-inside mb-2 space-y-1">{children}</ol>,
-            li: ({ children }) => <li className={`text-xs ${baseTextColor}`}>{children}</li>,
-            code: ({ children, className: codeClassName }) => {
-              const isInline = !codeClassName;
-              const codeBg = isGreen ? 'bg-green-100' : isRed ? 'bg-red-100' : 'bg-gray-100';
-              const codeText = isGreen ? 'text-green-800' : isRed ? 'text-red-800' : 'text-gray-800';
-              return isInline ? (
-                <code className={`${codeBg} ${codeText} px-1 py-0.5 rounded text-xs font-mono`}>{children}</code>
-              ) : (
-                <code className={`block ${codeBg} ${codeText} p-2 rounded text-xs font-mono overflow-x-auto mb-2`}>{children}</code>
-              );
-            },
-            pre: ({ children }) => {
-              const preBg = isGreen ? 'bg-green-100' : isRed ? 'bg-red-100' : 'bg-gray-100';
-              const preText = isGreen ? 'text-green-800' : isRed ? 'text-red-800' : 'text-gray-800';
-              return <pre className={`${preBg} ${preText} p-2 rounded text-xs font-mono overflow-x-auto mb-2`}>{children}</pre>;
-            },
-            blockquote: ({ children }) => {
-              const borderColor = isGreen ? 'border-green-300' : isRed ? 'border-red-300' : 'border-gray-300';
-              const textColor = isGreen ? 'text-green-700' : isRed ? 'text-red-700' : 'text-gray-600';
-              return <blockquote className={`border-l-4 ${borderColor} pl-3 italic ${textColor} mb-2`}>{children}</blockquote>;
-            },
-            a: ({ children, href }) => <a href={href} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">{children}</a>,
-            strong: ({ children }) => <strong className={`font-semibold ${baseHeadingColor}`}>{children}</strong>,
-            em: ({ children }) => <em className="italic">{children}</em>,
-            hr: () => {
-              const borderColor = isGreen ? 'border-green-300' : isRed ? 'border-red-300' : 'border-gray-300';
-              return <hr className={`my-2 ${borderColor}`} />;
-            },
-            table: ({ children }) => {
-              const borderColor = isGreen ? 'border-green-300' : isRed ? 'border-red-300' : 'border-gray-300';
-              return <div className="overflow-x-auto mb-2"><table className={`min-w-full border-collapse border ${borderColor}`}>{children}</table></div>;
-            },
-            thead: ({ children }) => {
-              const bgColor = isGreen ? 'bg-green-100' : isRed ? 'bg-red-100' : 'bg-gray-100';
-              return <thead className={bgColor}>{children}</thead>;
-            },
-            tbody: ({ children }) => <tbody>{children}</tbody>,
-            tr: ({ children }) => {
-              const borderColor = isGreen ? 'border-green-300' : isRed ? 'border-red-300' : 'border-gray-300';
-              return <tr className={`border-b ${borderColor}`}>{children}</tr>;
-            },
-            th: ({ children }) => {
-              const borderColor = isGreen ? 'border-green-300' : isRed ? 'border-red-300' : 'border-gray-300';
-              return <th className={`border ${borderColor} px-2 py-1 text-left text-xs font-semibold ${baseHeadingColor}`}>{children}</th>;
-            },
-            td: ({ children }) => {
-              const borderColor = isGreen ? 'border-green-300' : isRed ? 'border-red-300' : 'border-gray-300';
-              return <td className={`border ${borderColor} px-2 py-1 text-xs ${baseTextColor}`}>{children}</td>;
-            },
-          }}
-        >
-          {content}
-        </ReactMarkdown>
-      </div>
-    );
+  const handleEdit = () => {
+    setIsEditing(true);
+    setEditedContent(prompt.content);
   };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditedContent(prompt.content);
+  };
+
+  // Handle file link click - navigate to file path
+  const handleFileLinkClick = (filePath: string) => {
+    navigateTo(filePath);
+  };
+
+  // Markdown content renderer with file link support
+  const MarkdownContent = ({ content }: { content: string }) => (
+    <div className="prose prose-sm max-w-none">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          p: ({ children }) => (
+            <p className="text-xs text-neutral-600 leading-relaxed mb-2 last:mb-0">{children}</p>
+          ),
+          h1: ({ children }) => (
+            <h1 className="text-base font-semibold text-neutral-800 mb-2 mt-2">{children}</h1>
+          ),
+          h2: ({ children }) => (
+            <h2 className="text-sm font-semibold text-neutral-800 mb-2 mt-2">{children}</h2>
+          ),
+          h3: ({ children }) => (
+            <h3 className="text-xs font-semibold text-neutral-800 mb-1 mt-2">{children}</h3>
+          ),
+          ul: ({ children }) => (
+            <ul className="list-disc list-inside mb-2 space-y-1">{children}</ul>
+          ),
+          ol: ({ children }) => (
+            <ol className="list-decimal list-inside mb-2 space-y-1">{children}</ol>
+          ),
+          li: ({ children }) => <li className="text-xs text-neutral-600">{children}</li>,
+          code: ({ children, className: codeClassName }) => {
+            const isInline = !codeClassName;
+            return isInline ? (
+              <code className="bg-neutral-100 text-neutral-800 px-1 py-0.5 rounded text-xs font-mono">
+                {children}
+              </code>
+            ) : (
+              <code className="block bg-neutral-100 text-neutral-800 p-2 rounded text-xs font-mono overflow-x-auto mb-2">
+                {children}
+              </code>
+            );
+          },
+          pre: ({ children }) => (
+            <pre className="bg-neutral-100 text-neutral-800 p-2 rounded text-xs font-mono overflow-x-auto mb-2">
+              {children}
+            </pre>
+          ),
+          blockquote: ({ children }) => (
+            <blockquote className="border-l-4 border-neutral-300 pl-3 italic text-neutral-500 mb-2">
+              {children}
+            </blockquote>
+          ),
+          a: ({ children, href }) => {
+            // File path links [name](/path/to/file)
+            if (href?.startsWith('/')) {
+              return (
+                <button
+                  onClick={() => handleFileLinkClick(href)}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-neutral-100
+                             hover:bg-neutral-200 rounded text-xs text-neutral-700
+                             border border-neutral-200 transition-colors"
+                >
+                  <FileText size={10} />
+                  <span className="truncate max-w-[120px]">{children}</span>
+                </button>
+              );
+            }
+            return (
+              <a href={href} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+                {children}
+              </a>
+            );
+          },
+          strong: ({ children }) => <strong className="font-semibold text-neutral-800">{children}</strong>,
+          em: ({ children }) => <em className="italic">{children}</em>,
+          hr: () => <hr className="my-2 border-neutral-200" />,
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
 
   // Render based on status
   const renderContent = () => {
@@ -156,30 +153,66 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
       case 'init':
         return (
           <>
+            {/* Content - Editable or Markdown */}
             <div className="mb-3">
-              <MarkdownContent content={prompt.content} />
+              {isEditing ? (
+                <textarea
+                  ref={textareaRef}
+                  value={editedContent}
+                  onChange={(e) => setEditedContent(e.target.value)}
+                  className="w-full p-2 text-xs border border-neutral-300 rounded-lg resize-none
+                             focus:ring-2 focus:ring-primary/30 focus:border-primary
+                             bg-white text-neutral-700 min-h-[80px]"
+                  placeholder="编辑提示内容..."
+                  autoFocus
+                />
+              ) : (
+                <div className="group relative cursor-pointer" onClick={handleEdit}>
+                  <MarkdownContent content={prompt.content} />
+                  <div className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Edit3 size={12} className="text-neutral-400" />
+                  </div>
+                </div>
+              )}
             </div>
-            
+
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={handleAccept}
-                  className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
-                >
-                  <Play size={12} />
-                  运行
-                </button>
-                <button
-                  onClick={handleReject}
-                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors flex items-center gap-1"
-                >
-                  <X size={12} />
-                  拒绝
-                </button>
-              </div>
-              <span className="text-xs text-gray-400">
-                {formatTime(prompt.timestamp)}
-              </span>
+              {isEditing ? (
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handleSaveEdit}
+                    className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+                  >
+                    <Check size={12} />
+                    保存
+                  </button>
+                  <button
+                    onClick={handleCancelEdit}
+                    className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors flex items-center gap-1"
+                  >
+                    <X size={12} />
+                    取消
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handleAccept}
+                    className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+                  >
+                    <Play size={12} />
+                    运行
+                  </button>
+                  <button
+                    onClick={handleReject}
+                    className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors flex items-center gap-1"
+                  >
+                    <X size={12} />
+                    拒绝
+                  </button>
+                </div>
+              )}
+              <span className="text-xs text-neutral-400">{formatTime(prompt.timestamp)}</span>
             </div>
           </>
         );
@@ -190,9 +223,8 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
             <div className="mb-3">
               <MarkdownContent content={prompt.content} />
             </div>
-            
             <div className="flex items-center justify-between">
-              <span className="text-xs text-primary flex items-center gap-1 animate-pulse">
+              <span className="text-xs text-primary flex items-center gap-1 shimmer-text">
                 <Loader2 size={12} className="animate-spin" />
                 执行中...
               </span>
@@ -211,25 +243,22 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
         return (
           <>
             <div className="mb-3 opacity-60 line-through">
-              <MarkdownContent content={prompt.content} textColor="text-gray-500" headingColor="text-gray-500" />
+              <MarkdownContent content={prompt.content} />
             </div>
-            
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="text-xs text-gray-400 flex items-center gap-1">
+                <span className="text-xs text-neutral-400 flex items-center gap-1">
                   <X size={12} />
                   已拒绝
                 </span>
                 <button
                   onClick={handleDismiss}
-                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                  className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
                 >
                   移除
                 </button>
               </div>
-              <span className="text-xs text-gray-400">
-                {formatTime(prompt.timestamp)}
-              </span>
+              <span className="text-xs text-neutral-400">{formatTime(prompt.timestamp)}</span>
             </div>
           </>
         );
@@ -240,28 +269,7 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
             <div className="mb-3">
               <MarkdownContent content={prompt.content} />
             </div>
-            
-            {/* Execution result */}
-            {prompt.result && (
-              <div className="mt-2 p-2 bg-green-50 rounded-lg border border-green-100">
-                <p className="text-xs text-green-700 font-medium mb-1">执行结果:</p>
-                <div className="text-xs text-green-600 break-words max-h-32 overflow-y-auto">
-                  <MarkdownContent content={prompt.result} className="prose-green" />
-                </div>
-              </div>
-            )}
-            
-            {/* Error message */}
-            {prompt.error && (
-              <div className="mt-2 p-2 bg-red-50 rounded-lg border border-red-100">
-                <p className="text-xs text-red-700 font-medium mb-1">执行错误:</p>
-                <div className="text-xs text-red-600 break-words max-h-32 overflow-y-auto">
-                  <MarkdownContent content={prompt.error} className="prose-red" />
-                </div>
-              </div>
-            )}
-            
-            <div className="flex items-center justify-between mt-2">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <span className="text-xs text-green-500 flex items-center gap-1">
                   <CheckCircle size={12} />
@@ -269,34 +277,32 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
                 </span>
                 <button
                   onClick={handleDismiss}
-                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                  className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
                 >
                   移除
                 </button>
               </div>
-              <span className="text-xs text-gray-400">
-                {formatTime(prompt.timestamp)}
-              </span>
+              <span className="text-xs text-neutral-400">{formatTime(prompt.timestamp)}</span>
             </div>
           </>
         );
     }
   };
 
-  // Different card styles based on status
+  // Card styles based on status
   const getCardClassName = () => {
-    const baseClass = "bg-white rounded-xl p-3 shadow-sm border";
+    const baseClass = 'bg-white rounded-xl p-3 shadow-sm border';
     switch (prompt.status) {
       case 'init':
-        return `${baseClass} border-finder-border`;
+        return `${baseClass} border-neutral-200`;
       case 'executing':
         return `${baseClass} border-primary/30 bg-primary/5`;
       case 'rejected':
-        return `${baseClass} border-gray-200 bg-gray-50`;
+        return `${baseClass} border-neutral-200 bg-neutral-50`;
       case 'executed':
         return `${baseClass} border-green-200 bg-green-50/30`;
       default:
-        return `${baseClass} border-finder-border`;
+        return `${baseClass} border-neutral-200`;
     }
   };
 
@@ -323,4 +329,3 @@ function formatTime(timestamp: number): string {
     minute: '2-digit',
   });
 }
-

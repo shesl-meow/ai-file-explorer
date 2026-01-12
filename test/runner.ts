@@ -36,6 +36,9 @@ const testFiles: Record<string, string> = {
   'annotation-csv': 'annotation-csv.test.ts',
   'clear-behaviors': 'clear-behaviors.test.ts',
   'record-behavior-trigger': 'record-behavior-trigger.test.ts',
+  'unified-task-queue': 'unified-task-queue.test.ts',
+  'streaming-execution': 'streaming-execution.test.ts',
+  'markdown-link': 'markdown-link-navigation.test.ts',
 };
 
 function getAllTestNames(): string[] {

@@ -119,14 +119,74 @@ export interface IntentListResponse {
 // AI Prompt status
 export type AIPromptStatus = 'init' | 'executing' | 'rejected' | 'executed';
 
+// Execution step type - for displaying Claude Agent's thinking process
+export interface ExecutionStep {
+  type: 'thinking' | 'tool_call' | 'tool_result' | 'text';
+  content: string;
+  timestamp: number;
+  toolName?: string;  // Tool name (e.g., Read, Write, Bash, etc.)
+}
+
 // AI Prompt suggestion
 export interface AIPrompt {
   id: string;
-  content: string;
+  content: string;           // Editable prompt content
   timestamp: number;
   status: AIPromptStatus;
-  result?: string;
   error?: string;
+  executionSteps?: ExecutionStep[];  // Streaming execution steps
+}
+
+// ============================================================================
+// Unified Task Queue Types
+// ============================================================================
+
+export type TaskType = 'inference' | 'execution';
+export type TaskStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'dropped';
+
+export interface InferenceTask {
+  id: string;
+  type: 'inference';
+  behaviors: BehaviorRecord[];
+  timestamp: number;
+  status: TaskStatus;
+}
+
+export interface ExecutionTask {
+  id: string;
+  type: 'execution';
+  promptId: string;
+  promptContent: string;
+  currentPath?: string;
+  timestamp: number;
+  status: TaskStatus;
+}
+
+export type Task = InferenceTask | ExecutionTask;
+
+export interface InferenceTaskResult {
+  type: 'inference';
+  taskId: string;
+  prompt: AIPrompt;
+  behaviors: BehaviorRecord[];
+}
+
+export interface ExecutionTaskResult {
+  type: 'execution';
+  taskId: string;
+  promptId: string;
+  success: boolean;
+  data?: string;
+  error?: string;
+}
+
+export type TaskResult = InferenceTaskResult | ExecutionTaskResult;
+
+export interface QueueStatus {
+  isProcessing: boolean;
+  currentTaskType: TaskType | null;
+  pendingInferenceCount: number;
+  pendingExecutionCount: number;
 }
 
 // Electron API types
@@ -181,6 +241,24 @@ export interface ElectronAPI {
   // Behavior to Prompt (Main Process version)
   pushBehaviors: (behaviors: BehaviorRecord[]) => Promise<void>;
   onBehaviorPromptUpdated: (callback: (data: { prompt: AIPrompt }) => void) => () => void;
+
+  // Unified Task Queue - Queued Claude Agent execution
+  queueClaudeAgent: (promptId: string, promptContent: string, currentPath?: string) =>
+    Promise<{ success: boolean; taskId?: string }>;
+
+  // Streaming execution updates
+  onClaudeAgentStreaming: (callback: (data: {
+    promptId: string;
+    step: ExecutionStep
+  }) => void) => () => void;
+
+  // Execution task completion
+  onExecutionTaskCompleted: (callback: (data: {
+    promptId: string;
+    success: boolean;
+    data?: string;
+    error?: string
+  }) => void) => () => void;
 
   onNewTab: (callback: () => void) => () => void;
   onCreateFolder: (callback: () => void) => () => void;

@@ -1,5 +1,6 @@
 import { FileItem } from '../../types';
 import { FileIcon } from '../FileIcon';
+import { FilePreviewPanel } from '../FilePreviewPanel';
 import { useFileStore } from '../../store/useFileStore';
 import { useContextMenu } from '../ContextMenu';
 
@@ -8,15 +9,17 @@ interface IconViewProps {
 }
 
 export function IconView({ files }: IconViewProps) {
-  const { 
-    selectedFiles, 
-    toggleFileSelection, 
-    navigateTo, 
-    renamingItem, 
+  const {
+    selectedFiles,
+    toggleFileSelection,
+    setPreviewFile,
+    navigateTo,
+    renamingItem,
     setRenamingItem,
     currentPath,
     recordBehavior,
     refreshCurrentDirectory,
+    previewFile,
   } = useFileStore();
   const { showContextMenu, ContextMenuComponent } = useContextMenu();
 
@@ -32,11 +35,18 @@ export function IconView({ files }: IconViewProps) {
   const handleClick = async (e: React.MouseEvent, file: FileItem) => {
     toggleFileSelection(file, e.metaKey || e.ctrlKey);
 
+    // Set preview file
+    if (!file.isDirectory) {
+      setPreviewFile(file);
+    } else {
+      setPreviewFile(null);
+    }
+
     // Record behavior
     if (file.isDirectory) {
       // ls command - need to get directory contents
       const dirResult = await window.electronAPI.readDirectory(file.path);
-      const contentsStr = dirResult.success && dirResult.data 
+      const contentsStr = dirResult.success && dirResult.data
         ? dirResult.data.map(f => [
             f.name,
             f.isDirectory ? 'directory' : 'file',
@@ -109,13 +119,15 @@ export function IconView({ files }: IconViewProps) {
       // Move files
       for (const file of draggedFiles) {
         const destPath = await window.electronAPI.joinPath(destinationPath, file.name);
-        
-        // Don't move to same location
-        if (file.path === destPath) continue;
-        
-        const result = await window.electronAPI.moveItem(file.path, destPath);
-        if (result.success) {
-          recordBehavior('mv', [file.path, destPath], 'success');
+
+        // If dragged back to original location, still record the mv behavior
+        if (file.path === destPath) {
+          recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+        } else {
+          const result = await window.electronAPI.moveItem(file.path, destPath);
+          if (result.success) {
+            recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+          }
         }
       }
 
@@ -132,37 +144,41 @@ export function IconView({ files }: IconViewProps) {
 
   return (
     <>
-      <div 
-        className="icon-view h-full overflow-y-auto"
-        onDragOver={handleDragOver}
-        onDrop={(e) => handleDrop(e)}
-      >
-        {files.map((file) => (
-          <div
-            key={file.path}
-            draggable
-            className={`flex flex-col items-center p-2 rounded-lg cursor-pointer transition-colors w-[90px] ${
-              isSelected(file) ? 'bg-finder-selected' : 'hover:bg-finder-hover'
-            }`}
-            onClick={(e) => handleClick(e, file)}
-            onDoubleClick={() => handleDoubleClick(file)}
-            onContextMenu={(e) => handleRightClick(e, file)}
-            onDragStart={(e) => handleDragStart(e, file)}
-            onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, file)}
-          >
-            <div className="w-12 h-12 flex items-center justify-center mb-1 flex-shrink-0">
-              <FileIcon file={file} size={40} />
+      <div className="flex h-full">
+        <div
+          className="icon-view flex-1 overflow-y-auto"
+          onDragOver={handleDragOver}
+          onDrop={(e) => handleDrop(e)}
+        >
+          {files.map((file) => (
+            <div
+              key={file.path}
+              draggable
+              className={`flex flex-col items-center p-2 rounded-lg cursor-pointer transition-colors w-[90px] ${
+                isSelected(file) ? 'bg-finder-selected' : 'hover:bg-finder-hover'
+              }`}
+              onClick={(e) => handleClick(e, file)}
+              onDoubleClick={() => handleDoubleClick(file)}
+              onContextMenu={(e) => handleRightClick(e, file)}
+              onDragStart={(e) => handleDragStart(e, file)}
+              onDragOver={handleDragOver}
+              onDrop={(e) => handleDrop(e, file)}
+            >
+              <div className="w-12 h-12 flex items-center justify-center mb-1 flex-shrink-0">
+                <FileIcon file={file} size={40} />
+              </div>
+              {renamingItem?.path === file.path ? (
+                <RenameInput file={file} onComplete={() => setRenamingItem(null)} />
+              ) : (
+                <span className="text-xs text-center line-clamp-2 max-w-[80px] break-all leading-tight">
+                  {file.name}
+                </span>
+              )}
             </div>
-            {renamingItem?.path === file.path ? (
-              <RenameInput file={file} onComplete={() => setRenamingItem(null)} />
-            ) : (
-              <span className="text-xs text-center line-clamp-2 max-w-[80px] break-all leading-tight">
-                {file.name}
-              </span>
-            )}
-          </div>
-        ))}
+          ))}
+        </div>
+        {/* File preview panel */}
+        <FilePreviewPanel file={previewFile} />
       </div>
       <ContextMenuComponent />
     </>
@@ -185,7 +201,7 @@ function RenameInput({ file, onComplete }: RenameInputProps) {
       );
       const result = await window.electronAPI.renameItem(file.path, newPath);
       if (result.success) {
-        recordBehavior('mv', [file.path, newPath], 'success');
+        recordBehavior('mv', [`"${file.path}"`, `"${newPath}"`], 'success');
         // Refresh files
         const dirResult = await window.electronAPI.readDirectory(currentPath);
         if (dirResult.success && dirResult.data) {

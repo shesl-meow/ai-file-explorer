@@ -9,16 +9,29 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Finder-like UI colors
+        // Neutral color palette from coolors.co
+        // https://coolors.co/palette/f8f9fa-e9ecef-dee2e6-ced4da-adb5bd-6c757d-495057-343a40-212529
+        neutral: {
+          50: '#f8f9fa',   // Lightest - backgrounds
+          100: '#e9ecef',  // Light gray - secondary backgrounds
+          200: '#dee2e6',  // Borders
+          300: '#ced4da',  // Disabled states
+          400: '#adb5bd',  // Secondary text, inactive icons
+          500: '#6c757d',  // Body text
+          600: '#495057',  // Headings
+          700: '#343a40',  // Strong emphasis
+          800: '#212529',  // Darkest
+        },
+        // Finder-like UI colors (using coolors.co neutral palette)
         finder: {
-          sidebar: 'rgba(245, 245, 247, 0.9)',
+          sidebar: '#f8f9fa',           // neutral-50
           selected: 'rgba(0, 111, 238, 0.1)',
-          hover: 'rgba(0, 0, 0, 0.04)',
-          border: 'rgba(0, 0, 0, 0.05)',
-          'border-dark': 'rgba(0, 0, 0, 0.1)',
+          hover: '#e9ecef',             // neutral-100
+          border: '#dee2e6',            // neutral-200
+          'border-dark': '#ced4da',     // neutral-300
           scrollbar: {
-            thumb: 'rgba(0, 0, 0, 0.2)',
-            'thumb-hover': 'rgba(0, 0, 0, 0.3)',
+            thumb: '#adb5bd',           // neutral-400
+            'thumb-hover': '#6c757d',   // neutral-500
           },
           selection: 'rgba(0, 111, 238, 0.3)',
         },

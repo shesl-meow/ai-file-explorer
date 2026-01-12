@@ -1,5 +1,6 @@
 import { FileItem } from '../../types';
 import { FileIcon } from '../FileIcon';
+import { FilePreviewPanel } from '../FilePreviewPanel';
 import { useFileStore } from '../../store/useFileStore';
 import { useContextMenu } from '../ContextMenu';
 import { formatFileSize, formatDate } from '../../utils/format';
@@ -9,17 +10,19 @@ interface ListViewProps {
 }
 
 export function ListView({ files }: ListViewProps) {
-  const { 
-    selectedFiles, 
-    toggleFileSelection, 
-    navigateTo, 
-    renamingItem, 
+  const {
+    selectedFiles,
+    toggleFileSelection,
+    setPreviewFile,
+    navigateTo,
+    renamingItem,
     setRenamingItem,
     sortConfig,
     setSortConfig,
     currentPath,
     recordBehavior,
     refreshCurrentDirectory,
+    previewFile,
   } = useFileStore();
   const { showContextMenu, ContextMenuComponent } = useContextMenu();
 
@@ -34,6 +37,13 @@ export function ListView({ files }: ListViewProps) {
 
   const handleClick = async (e: React.MouseEvent, file: FileItem) => {
     toggleFileSelection(file, e.metaKey || e.ctrlKey);
+
+    // Set preview file
+    if (!file.isDirectory) {
+      setPreviewFile(file);
+    } else {
+      setPreviewFile(null);
+    }
 
     // Record behavior
     if (file.isDirectory) {
@@ -128,13 +138,15 @@ export function ListView({ files }: ListViewProps) {
       // Move files
       for (const file of draggedFiles) {
         const destPath = await window.electronAPI.joinPath(destinationPath, file.name);
-        
-        // Don't move to same location
-        if (file.path === destPath) continue;
-        
-        const result = await window.electronAPI.moveItem(file.path, destPath);
-        if (result.success) {
-          recordBehavior('mv', [file.path, destPath], 'success');
+
+        // If dragged back to original location, still record the mv behavior
+        if (file.path === destPath) {
+          recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+        } else {
+          const result = await window.electronAPI.moveItem(file.path, destPath);
+          if (result.success) {
+            recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+          }
         }
       }
 
@@ -151,69 +163,73 @@ export function ListView({ files }: ListViewProps) {
 
   return (
     <>
-      <div 
-        className="h-full overflow-y-auto"
-        onDragOver={handleDragOver}
-        onDrop={(e) => handleDrop(e)}
-      >
-        {/* Header */}
-        <div className="flex items-center px-4 py-2 border-b border-finder-border-dark bg-gray-50/50 text-xs font-medium text-gray-500 sticky top-0 z-10">
-          <button 
-            className="flex-1 text-left hover:text-gray-700"
-            onClick={() => handleSort('name')}
-          >
-            名称
-            <SortIndicator field="name" />
-          </button>
-          <button 
-            className="w-24 text-right hover:text-gray-700"
-            onClick={() => handleSort('modified')}
-          >
-            修改日期
-            <SortIndicator field="modified" />
-          </button>
-          <button 
-            className="w-20 text-right hover:text-gray-700"
-            onClick={() => handleSort('size')}
-          >
-            大小
-            <SortIndicator field="size" />
-          </button>
-        </div>
-
-        {/* File list */}
-        <div>
-          {files.map((file) => (
-            <div
-              key={file.path}
-              draggable
-              className={`file-item flex items-center px-4 py-1.5 cursor-pointer border-b border-finder-border ${
-                isSelected(file) ? 'selected' : ''
-              }`}
-              onClick={(e) => handleClick(e, file)}
-              onDoubleClick={() => handleDoubleClick(file)}
-              onContextMenu={(e) => handleRightClick(e, file)}
-              onDragStart={(e) => handleDragStart(e, file)}
-              onDragOver={handleDragOver}
-              onDrop={(e) => handleDrop(e, file)}
+      <div className="flex h-full">
+        <div
+          className="flex-1 overflow-y-auto"
+          onDragOver={handleDragOver}
+          onDrop={(e) => handleDrop(e)}
+        >
+          {/* Header */}
+          <div className="flex items-center px-4 py-2 border-b border-finder-border-dark bg-gray-50/50 text-xs font-medium text-gray-500 sticky top-0 z-10">
+            <button
+              className="flex-1 text-left hover:text-gray-700"
+              onClick={() => handleSort('name')}
             >
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <FileIcon file={file} size={20} />
-                {renamingItem?.path === file.path ? (
-                  <RenameInput file={file} onComplete={() => setRenamingItem(null)} />
-                ) : (
-                  <span className="text-sm truncate">{file.name}</span>
-                )}
+              名称
+              <SortIndicator field="name" />
+            </button>
+            <button
+              className="w-24 text-right hover:text-gray-700"
+              onClick={() => handleSort('modified')}
+            >
+              修改日期
+              <SortIndicator field="modified" />
+            </button>
+            <button
+              className="w-20 text-right hover:text-gray-700"
+              onClick={() => handleSort('size')}
+            >
+              大小
+              <SortIndicator field="size" />
+            </button>
+          </div>
+
+          {/* File list */}
+          <div>
+            {files.map((file) => (
+              <div
+                key={file.path}
+                draggable
+                className={`file-item flex items-center px-4 py-1.5 cursor-pointer border-b border-finder-border ${
+                  isSelected(file) ? 'selected' : ''
+                }`}
+                onClick={(e) => handleClick(e, file)}
+                onDoubleClick={() => handleDoubleClick(file)}
+                onContextMenu={(e) => handleRightClick(e, file)}
+                onDragStart={(e) => handleDragStart(e, file)}
+                onDragOver={handleDragOver}
+                onDrop={(e) => handleDrop(e, file)}
+              >
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <FileIcon file={file} size={20} />
+                  {renamingItem?.path === file.path ? (
+                    <RenameInput file={file} onComplete={() => setRenamingItem(null)} />
+                  ) : (
+                    <span className="text-sm truncate">{file.name}</span>
+                  )}
+                </div>
+                <span className="w-24 text-right text-xs text-gray-500">
+                  {formatDate(file.modified)}
+                </span>
+                <span className="w-20 text-right text-xs text-gray-500">
+                  {file.isDirectory ? '--' : formatFileSize(file.size)}
+                </span>
               </div>
-              <span className="w-24 text-right text-xs text-gray-500">
-                {formatDate(file.modified)}
-              </span>
-              <span className="w-20 text-right text-xs text-gray-500">
-                {file.isDirectory ? '--' : formatFileSize(file.size)}
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
+        {/* File preview panel */}
+        <FilePreviewPanel file={previewFile} />
       </div>
       <ContextMenuComponent />
     </>
@@ -236,7 +252,7 @@ function RenameInput({ file, onComplete }: RenameInputProps) {
       );
       const result = await window.electronAPI.renameItem(file.path, newPath);
       if (result.success) {
-        recordBehavior('mv', [file.path, newPath], 'success');
+        recordBehavior('mv', [`"${file.path}"`, `"${newPath}"`], 'success');
         const dirResult = await window.electronAPI.readDirectory(currentPath);
         if (dirResult.success && dirResult.data) {
           setFiles(dirResult.data);

@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorCommand, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent } from '../types';
+import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorCommand, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent, ExecutionStep } from '../types';
+
 
 interface FileStore {
   // Current state
   currentPath: string;
   files: FileItem[];
   selectedFiles: FileItem[];
+  previewFile: FileItem | null;
   loading: boolean;
   error: string | null;
   windowId: number | null;
@@ -43,12 +45,14 @@ interface FileStore {
   showConnectModal: boolean;
   showCreateFolderModal: boolean;
   showCreateFileModal: boolean;
+  showBehaviorTrackingModal: boolean;
   renamingItem: FileItem | null;
   
   // Actions
   setCurrentPath: (path: string) => void;
   setFiles: (files: FileItem[]) => void;
   setSelectedFiles: (files: FileItem[]) => void;
+  setPreviewFile: (file: FileItem | null) => void;
   toggleFileSelection: (file: FileItem, multi?: boolean) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
@@ -72,7 +76,10 @@ interface FileStore {
   recordBehavior: (command: BehaviorCommand, args: string[], result: string) => Promise<void>;
   addAIPrompt: (prompt: AIPrompt) => void;
   removeAIPrompt: (promptId: string) => void;
-  updateAIPromptStatus: (promptId: string, status: AIPromptStatus, result?: string, error?: string) => void;
+  updateAIPromptStatus: (promptId: string, status: AIPromptStatus, error?: string) => void;
+  updateAIPromptContent: (promptId: string, content: string) => void;
+  addAIPromptExecutionStep: (promptId: string, step: ExecutionStep) => void;
+  queuePromptExecution: (promptId: string, editedContent?: string) => Promise<void>;
   
   // Network connections
   setNetworkConnections: (connections: NetworkConnection[]) => void;
@@ -82,6 +89,7 @@ interface FileStore {
   setShowConnectModal: (show: boolean) => void;
   setShowCreateFolderModal: (show: boolean) => void;
   setShowCreateFileModal: (show: boolean) => void;
+  setShowBehaviorTrackingModal: (show: boolean) => void;
   setRenamingItem: (item: FileItem | null) => void;
   
   // AI Settings
@@ -96,6 +104,7 @@ interface FileStore {
   submitAnnotations: () => Promise<{ success: boolean; error?: string }>;
   clearAnnotations: () => void;
   clearBehaviors: () => void;  // 清空行为追踪
+  removeBehavior: (index: number) => void;  // 删除单个行为
 
   // File operations with cross-window notification
   refreshCurrentDirectory: () => Promise<void>;
@@ -106,6 +115,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
   currentPath: '',
   files: [],
   selectedFiles: [],
+  previewFile: null,
   loading: false,
   error: null,
   windowId: null,
@@ -135,12 +145,14 @@ export const useFileStore = create<FileStore>((set, get) => ({
   showConnectModal: false,
   showCreateFolderModal: false,
   showCreateFileModal: false,
+  showBehaviorTrackingModal: false,
   renamingItem: null,
   
   // Actions
   setCurrentPath: (path) => set({ currentPath: path }),
   setFiles: (files) => set({ files }),
   setSelectedFiles: (files) => set({ selectedFiles: files }),
+  setPreviewFile: (file) => set({ previewFile: file, selectedFiles: file ? [file] : [] }),
   
   toggleFileSelection: (file, multi = false) => {
     const { selectedFiles } = get();
@@ -203,6 +215,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
       history: newHistory,
       historyIndex: newHistory.length - 1,
       selectedFiles: [],
+      previewFile: null,
     });
   },
   
@@ -214,10 +227,11 @@ export const useFileStore = create<FileStore>((set, get) => ({
         currentPath: history[newIndex],
         historyIndex: newIndex,
         selectedFiles: [],
+        previewFile: null,
       });
     }
   },
-  
+
   navigateForward: () => {
     const { history, historyIndex } = get();
     if (historyIndex < history.length - 1) {
@@ -226,6 +240,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
         currentPath: history[newIndex],
         historyIndex: newIndex,
         selectedFiles: [],
+        previewFile: null,
       });
     }
   },
@@ -255,13 +270,57 @@ export const useFileStore = create<FileStore>((set, get) => ({
     aiPrompts: state.aiPrompts.filter(p => p.id !== promptId),
   })),
   
-  updateAIPromptStatus: (promptId, status, result, error) => set((state) => ({
-    aiPrompts: state.aiPrompts.map(p => 
-      p.id === promptId 
-        ? { ...p, status, result, error }
+  updateAIPromptStatus: (promptId, status, error) => set((state) => ({
+    aiPrompts: state.aiPrompts.map(p =>
+      p.id === promptId
+        ? { ...p, status, error }
         : p
     ),
   })),
+
+  updateAIPromptContent: (promptId, content) => set((state) => ({
+    aiPrompts: state.aiPrompts.map(p =>
+      p.id === promptId
+        ? { ...p, content }
+        : p
+    ),
+  })),
+
+  addAIPromptExecutionStep: (promptId, step) => set((state) => ({
+    aiPrompts: state.aiPrompts.map(p =>
+      p.id === promptId
+        ? { ...p, executionSteps: [...(p.executionSteps || []), step] }
+        : p
+    ),
+  })),
+
+  queuePromptExecution: async (promptId, editedContent) => {
+    const { aiPrompts, currentPath, updateAIPromptContent } = get();
+    const prompt = aiPrompts.find(p => p.id === promptId);
+
+    if (!prompt) {
+      console.error('Prompt not found:', promptId);
+      return;
+    }
+
+    // If edited content provided, update the prompt first
+    const contentToRun = editedContent ?? prompt.content;
+    if (editedContent) {
+      updateAIPromptContent(promptId, editedContent);
+    }
+
+    // Update status to executing and clear previous execution steps
+    set((state) => ({
+      aiPrompts: state.aiPrompts.map(p =>
+        p.id === promptId
+          ? { ...p, status: 'executing' as AIPromptStatus, executionSteps: [], error: undefined }
+          : p
+      ),
+    }));
+
+    // Queue the execution (result will come via IPC event)
+    await window.electronAPI.queueClaudeAgent(promptId, contentToRun, currentPath);
+  },
   
   // Network connections
   setNetworkConnections: (connections) => set({ networkConnections: connections }),
@@ -277,6 +336,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
   setShowConnectModal: (show) => set({ showConnectModal: show }),
   setShowCreateFolderModal: (show) => set({ showCreateFolderModal: show }),
   setShowCreateFileModal: (show) => set({ showCreateFileModal: show }),
+  setShowBehaviorTrackingModal: (show) => set({ showBehaviorTrackingModal: show }),
   setRenamingItem: (item) => set({ renamingItem: item }),
   
   // AI Settings
@@ -390,6 +450,12 @@ export const useFileStore = create<FileStore>((set, get) => ({
     // Clear behaviors in main process, which will broadcast update to all windows
     await window.electronAPI.clearGlobalBehaviors();
   },
+
+  removeBehavior: (index) => {
+    set((state) => ({
+      behaviors: state.behaviors.filter((_, i) => i !== index),
+    }));
+  },
   
   refreshCurrentDirectory: async () => {
     const { currentPath, setFiles, setLoading } = get();
@@ -414,4 +480,16 @@ window.electronAPI.onBehaviorPromptUpdated(({ prompt }) => {
 // Listen for global behaviors updates from the main process
 window.electronAPI.onGlobalBehaviorsUpdated((behaviors) => {
   useFileStore.setState({ behaviors });
+});
+
+// Listen for Claude Agent streaming updates
+window.electronAPI.onClaudeAgentStreaming(({ promptId, step }) => {
+  const { addAIPromptExecutionStep } = useFileStore.getState();
+  addAIPromptExecutionStep(promptId, step);
+});
+
+// Listen for execution task completion
+window.electronAPI.onExecutionTaskCompleted(({ promptId, error }) => {
+  const { updateAIPromptStatus } = useFileStore.getState();
+  updateAIPromptStatus(promptId, 'executed', error);
 });
