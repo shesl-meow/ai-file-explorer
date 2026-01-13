@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeImage } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -405,7 +405,6 @@ app.on('window-all-closed', () => {
     app.quit();
   }
 });
-
 // IPC Handlers
 
 // Read directory
@@ -647,6 +646,25 @@ ipcMain.handle('clear-global-behaviors', async () => {
   return { success: true };
 });
 
+ipcMain.handle('remove-global-behavior', async (_, index: number) => {
+  // Validate index
+  if (index < 0 || index >= globalBehaviors.length) {
+    return { success: false, error: 'Invalid index' };
+  }
+  
+  // Remove behavior at index
+  globalBehaviors.splice(index, 1);
+  
+  // Broadcast to all windows
+  windows.forEach(win => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('global-behaviors-updated', globalBehaviors);
+    }
+  });
+  
+  return { success: true };
+});
+
 // Network connections management
 ipcMain.handle('save-network-connection', async (_, connection: NetworkConnection) => {
   // Check if connection already exists
@@ -719,14 +737,50 @@ ipcMain.handle('push-behaviors', async (_, behaviors: BehaviorRecord[]) => {
 // Notify other windows about file changes (for cross-window drag/drop)
 ipcMain.handle('notify-file-change', async (event, changedPath: string) => {
   const sourceWindow = BrowserWindow.fromWebContents(event.sender);
-  
+
   windows.forEach(win => {
     if (!win.isDestroyed() && win.id !== sourceWindow?.id) {
       win.webContents.send('files-changed', changedPath);
     }
   });
-  
+
   return { success: true };
+});
+
+// Start native drag operation for files (to enable drag to Finder)
+ipcMain.handle('start-drag', async (event, filePaths: string[]) => {
+  try {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) {
+      return { success: false, error: 'Window not found' };
+    }
+
+    // Create a simple icon for drag operation
+    // Using a blank image since Finder will use the file's actual icon
+    const icon = nativeImage.createEmpty();
+
+    // Electron's startDrag only supports single file on most platforms
+    // For multiple files, we'll drag them all but only show first file's icon
+    if (filePaths.length === 1) {
+      window.webContents.startDrag({
+        file: filePaths[0],
+        icon: icon,
+      });
+    } else {
+      // Multiple files - use 'files' property
+      window.webContents.startDrag({
+        file: filePaths[0], // Primary file
+        icon: icon,
+      });
+      // Note: Electron doesn't support dragging multiple files to Finder natively
+      // We can only drag one file at a time with startDrag
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error('Native drag error:', error);
+    return { success: false, error: String(error) };
+  }
 });
 
 // 意图列表操作 - 从服务端 API 加载意图列表

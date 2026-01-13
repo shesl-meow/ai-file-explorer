@@ -115,7 +115,7 @@ function ContextMenuContent({ x, y, file, onClose }: ContextMenuContentProps) {
     for (const f of filesToDelete) {
       const result = await window.electronAPI.moveToTrash(f.path);
       if (result.success) {
-        recordBehavior('rm', [f.path], 'success');
+        recordBehavior('rm', [`"${f.path}"`], 'success');
       }
     }
     

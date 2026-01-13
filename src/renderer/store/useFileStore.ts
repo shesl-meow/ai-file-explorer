@@ -104,7 +104,7 @@ interface FileStore {
   submitAnnotations: () => Promise<{ success: boolean; error?: string }>;
   clearAnnotations: () => void;
   clearBehaviors: () => void;  // 清空行为追踪
-  removeBehavior: (index: number) => void;  // 删除单个行为
+  removeBehavior: (index: number) => Promise<void>;  // 删除单个行为
 
   // File operations with cross-window notification
   refreshCurrentDirectory: () => Promise<void>;
@@ -152,7 +152,15 @@ export const useFileStore = create<FileStore>((set, get) => ({
   setCurrentPath: (path) => set({ currentPath: path }),
   setFiles: (files) => set({ files }),
   setSelectedFiles: (files) => set({ selectedFiles: files }),
-  setPreviewFile: (file) => set({ previewFile: file, selectedFiles: file ? [file] : [] }),
+  setPreviewFile: (file) => {
+    if (file) {
+      // When setting a preview file, also select it
+      set({ previewFile: file, selectedFiles: [file] });
+    } else {
+      // When clearing preview, only clear preview, don't clear selection
+      set({ previewFile: null });
+    }
+  },
   
   toggleFileSelection: (file, multi = false) => {
     const { selectedFiles } = get();
@@ -204,7 +212,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
   
   navigateTo: (path) => {
     const { history, historyIndex, recordBehavior } = get();
-    recordBehavior('cd', [path], 'success');
+    recordBehavior('cd', [`"${path}"`], 'success');
 
     // Remove any forward history
     const newHistory = history.slice(0, historyIndex + 1);
@@ -220,11 +228,13 @@ export const useFileStore = create<FileStore>((set, get) => ({
   },
   
   navigateBack: () => {
-    const { history, historyIndex } = get();
+    const { history, historyIndex, recordBehavior } = get();
     if (historyIndex > 0) {
       const newIndex = historyIndex - 1;
+      const targetPath = history[newIndex];
+      recordBehavior('cd', [`"${targetPath}"`], 'success');
       set({
-        currentPath: history[newIndex],
+        currentPath: targetPath,
         historyIndex: newIndex,
         selectedFiles: [],
         previewFile: null,
@@ -233,11 +243,13 @@ export const useFileStore = create<FileStore>((set, get) => ({
   },
 
   navigateForward: () => {
-    const { history, historyIndex } = get();
+    const { history, historyIndex, recordBehavior } = get();
     if (historyIndex < history.length - 1) {
       const newIndex = historyIndex + 1;
+      const targetPath = history[newIndex];
+      recordBehavior('cd', [`"${targetPath}"`], 'success');
       set({
-        currentPath: history[newIndex],
+        currentPath: targetPath,
         historyIndex: newIndex,
         selectedFiles: [],
         previewFile: null,
@@ -451,10 +463,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
     await window.electronAPI.clearGlobalBehaviors();
   },
 
-  removeBehavior: (index) => {
-    set((state) => ({
-      behaviors: state.behaviors.filter((_, i) => i !== index),
-    }));
+  removeBehavior: async (index) => {
+    // Remove behavior in main process, which will broadcast update to all windows
+    await window.electronAPI.removeGlobalBehavior(index);
   },
   
   refreshCurrentDirectory: async () => {

@@ -23,12 +23,13 @@ interface QuickAccessItem {
 }
 
 export function Sidebar() {
-  const { 
-    navigateTo, 
-    currentPath, 
+  const {
+    navigateTo,
+    currentPath,
     setShowConnectModal,
     networkConnections,
-    removeNetworkConnection
+    removeNetworkConnection,
+    recordBehavior
   } = useFileStore();
   const [homeDir, setHomeDir] = useState('');
   const [drives, setDrives] = useState<{ name: string; path: string }[]>([]);
@@ -37,6 +38,7 @@ export function Sidebar() {
     locations: true,
     network: true,
   });
+  const [dragOverPath, setDragOverPath] = useState<string | null>(null);
 
   useEffect(() => {
     const init = async () => {
@@ -73,6 +75,56 @@ export function Sidebar() {
     await removeNetworkConnection(connectionId);
   };
 
+  // Drag and drop handlers
+  const handleDragOver = (e: React.DragEvent, targetPath: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverPath(targetPath);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOverPath(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetPath: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOverPath(null);
+
+    try {
+      // Try text/plain for cross-window support
+      const data = e.dataTransfer.getData('text/plain');
+      if (!data) return;
+
+      const draggedFiles = JSON.parse(data);
+      if (!Array.isArray(draggedFiles)) return;
+
+      // Move files to the target path
+      for (const file of draggedFiles) {
+        const destPath = await window.electronAPI.joinPath(targetPath, file.name);
+
+        // Don't drop on itself
+        if (file.path === destPath) {
+          recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+          continue;
+        }
+
+        const result = await window.electronAPI.moveItem(file.path, destPath);
+        if (result.success) {
+          recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+        }
+      }
+
+      // Notify other windows
+      await window.electronAPI.notifyFileChange(targetPath);
+      await window.electronAPI.notifyFileChange(currentPath);
+    } catch (error) {
+      console.error('Drop handling error:', error);
+    }
+  };
+
   return (
     <div className="sidebar w-[200px] flex-shrink-0 border-r border-finder-border overflow-y-auto">
       {/* Favorites section */}
@@ -91,9 +143,14 @@ export function Sidebar() {
               <button
                 key={item.path}
                 onClick={() => navigateTo(item.path)}
+                onDragOver={(e) => handleDragOver(e, item.path)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, item.path)}
                 className={`flex items-center gap-2 px-4 py-1.5 w-full text-left text-sm transition-colors ${
                   isActive(item.path)
                     ? 'bg-finder-selected text-primary'
+                    : dragOverPath === item.path
+                    ? 'bg-blue-100'
                     : 'text-gray-700 hover:bg-finder-hover'
                 }`}
               >
@@ -123,9 +180,14 @@ export function Sidebar() {
               <button
                 key={drive.path}
                 onClick={() => navigateTo(drive.path)}
+                onDragOver={(e) => handleDragOver(e, drive.path)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, drive.path)}
                 className={`flex items-center gap-2 px-4 py-1.5 w-full text-left text-sm transition-colors ${
                   isActive(drive.path)
                     ? 'bg-finder-selected text-primary'
+                    : dragOverPath === drive.path
+                    ? 'bg-blue-100'
                     : 'text-gray-700 hover:bg-finder-hover'
                 }`}
               >

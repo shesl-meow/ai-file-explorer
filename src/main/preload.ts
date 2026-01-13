@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Global behavior tracking
   recordGlobalBehavior: (behavior: BehaviorRecord) => ipcRenderer.invoke('record-global-behavior', behavior),
   clearGlobalBehaviors: () => ipcRenderer.invoke('clear-global-behaviors'),
+  removeGlobalBehavior: (index: number) => ipcRenderer.invoke('remove-global-behavior', index),
   
   // Network connections
   saveNetworkConnection: (connection: NetworkConnection) => ipcRenderer.invoke('save-network-connection', connection),
@@ -44,7 +45,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   // Cross-window communication
   notifyFileChange: (changedPath: string) => ipcRenderer.invoke('notify-file-change', changedPath),
-  
+
+  // Native drag support
+  startDrag: (filePaths: string[]) => ipcRenderer.invoke('start-drag', filePaths),
+
   // Claude Agent SDK
   invokeClaudeAgent: (prompt: string, currentPath?: string) => ipcRenderer.invoke('invoke-claude-agent', prompt, currentPath),
   

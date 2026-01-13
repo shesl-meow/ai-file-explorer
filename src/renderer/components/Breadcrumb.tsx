@@ -8,9 +8,10 @@ interface PathSegment {
 }
 
 export function Breadcrumb() {
-  const { currentPath, navigateTo } = useFileStore();
+  const { currentPath, navigateTo, recordBehavior, refreshCurrentDirectory } = useFileStore();
   const [segments, setSegments] = useState<PathSegment[]>([]);
   const [homeDir, setHomeDir] = useState('');
+  const [dragOverPath, setDragOverPath] = useState<string | null>(null);
 
   useEffect(() => {
     const init = async () => {
@@ -55,6 +56,57 @@ export function Breadcrumb() {
     return segment.name;
   };
 
+  // Drag and drop handlers
+  const handleDragOver = (e: React.DragEvent, targetPath: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverPath(targetPath);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOverPath(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetPath: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOverPath(null);
+
+    try {
+      // Try text/plain for cross-window support
+      const data = e.dataTransfer.getData('text/plain');
+      if (!data) return;
+
+      const draggedFiles = JSON.parse(data);
+      if (!Array.isArray(draggedFiles)) return;
+
+      // Move files to the target path
+      for (const file of draggedFiles) {
+        const destPath = await window.electronAPI.joinPath(targetPath, file.name);
+
+        // Don't drop on itself
+        if (file.path === destPath) {
+          recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+          continue;
+        }
+
+        const result = await window.electronAPI.moveItem(file.path, destPath);
+        if (result.success) {
+          recordBehavior('mv', [`"${file.path}"`, `"${destPath}"`], 'success');
+        }
+      }
+
+      // Refresh and notify other windows
+      await refreshCurrentDirectory();
+      await window.electronAPI.notifyFileChange(targetPath);
+      await window.electronAPI.notifyFileChange(currentPath);
+    } catch (error) {
+      console.error('Drop handling error:', error);
+    }
+  };
+
   // Show only last 4 segments for brevity
   const visibleSegments = segments.slice(-4);
   const hasMoreSegments = segments.length > 4;
@@ -64,7 +116,14 @@ export function Breadcrumb() {
       {/* Home button */}
       <button
         onClick={() => navigateTo(homeDir)}
-        className="breadcrumb-item flex items-center gap-1 text-gray-500 hover:text-gray-700"
+        onDragOver={(e) => handleDragOver(e, homeDir)}
+        onDragLeave={handleDragLeave}
+        onDrop={(e) => handleDrop(e, homeDir)}
+        className={`breadcrumb-item flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors ${
+          dragOverPath === homeDir
+            ? 'bg-blue-100 text-gray-700'
+            : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+        }`}
       >
         <Home size={14} />
       </button>
@@ -81,10 +140,15 @@ export function Breadcrumb() {
           <ChevronRight size={12} className="text-gray-400" />
           <button
             onClick={() => navigateTo(segment.path)}
-            className={`breadcrumb-item ${
-              index === visibleSegments.length - 1
-                ? 'text-gray-900 font-medium'
-                : 'text-gray-500 hover:text-gray-700'
+            onDragOver={(e) => handleDragOver(e, segment.path)}
+            onDragLeave={handleDragLeave}
+            onDrop={(e) => handleDrop(e, segment.path)}
+            className={`breadcrumb-item px-1.5 py-0.5 rounded transition-colors ${
+              dragOverPath === segment.path
+                ? 'bg-blue-100 text-gray-700'
+                : index === visibleSegments.length - 1
+                ? 'text-gray-900 font-medium hover:bg-gray-100'
+                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
             }`}
           >
             {getDisplayName(segment)}

@@ -66,6 +66,7 @@ export interface NetworkConnection {
 export type BehaviorCommand = 
   | 'switch-window'  // 没有对应的 bash 命令，保留原样
   | 'ls'             // select-directory -> ls
+  | 'stat'           // select-directory -> stat
   | 'file'           // select-file -> file
   | 'cd'             // change-directory -> cd
   | 'open'           // open-file -> open
@@ -218,6 +219,7 @@ export interface ElectronAPI {
   // Global behavior tracking
   recordGlobalBehavior: (behavior: BehaviorRecord) => Promise<{ success: boolean }>;
   clearGlobalBehaviors: () => Promise<{ success: boolean }>;
+  removeGlobalBehavior: (index: number) => Promise<{ success: boolean; error?: string }>;
   
   // Network connections
   saveNetworkConnection: (connection: NetworkConnection) => Promise<{ success: boolean }>;
@@ -226,7 +228,10 @@ export interface ElectronAPI {
   
   // Cross-window communication
   notifyFileChange: (changedPath: string) => Promise<{ success: boolean }>;
-  
+
+  // Native drag support
+  startDrag: (filePaths: string[]) => Promise<{ success: boolean; error?: string }>;
+
   // Claude Agent SDK
   invokeClaudeAgent: (prompt: string, currentPath?: string) => Promise<{ success: boolean; data?: string; error?: string }>;
   

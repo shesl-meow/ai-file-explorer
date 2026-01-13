@@ -3,6 +3,7 @@ import { FileIcon } from '../FileIcon';
 import { FilePreviewPanel } from '../FilePreviewPanel';
 import { useFileStore } from '../../store/useFileStore';
 import { useContextMenu } from '../ContextMenu';
+import { useEffect } from 'react';
 
 interface IconViewProps {
   files: FileItem[];
@@ -35,10 +36,11 @@ export function IconView({ files }: IconViewProps) {
   const handleClick = async (e: React.MouseEvent, file: FileItem) => {
     toggleFileSelection(file, e.metaKey || e.ctrlKey);
 
-    // Set preview file
+    // Set preview file (only for non-directories)
     if (!file.isDirectory) {
       setPreviewFile(file);
     } else {
+      // For directories, clear preview but keep selection
       setPreviewFile(null);
     }
 
@@ -55,7 +57,7 @@ export function IconView({ files }: IconViewProps) {
             f.created || ''
           ].join('\t')).join('\n')
         : (dirResult.error || 'failed');
-      recordBehavior('ls', [file.path], contentsStr);
+      recordBehavior('ls', [`"${file.path}"`], contentsStr);
     } else {
       // file command - include file meta info as string
       const metaStr = [
@@ -66,7 +68,7 @@ export function IconView({ files }: IconViewProps) {
         file.created || '',
         file.isSymlink ? 'symlink' : 'regular'
       ].join('\t');
-      recordBehavior('file', [file.path], metaStr);
+      recordBehavior('file', [`"${file.path}"`], metaStr);
     }
   };
 
@@ -81,12 +83,18 @@ export function IconView({ files }: IconViewProps) {
   const isSelected = (file: FileItem) => selectedFiles.some(f => f.path === file.path);
 
   // Drag and drop handlers
-  const handleDragStart = (e: React.DragEvent, file: FileItem) => {
+  const handleDragStart = async (e: React.DragEvent, file: FileItem) => {
     const filesToDrag = selectedFiles.length > 0 && selectedFiles.some(f => f.path === file.path)
       ? selectedFiles
       : [file];
-    
-    e.dataTransfer.setData('application/json', JSON.stringify(filesToDrag));
+
+    // Use text/plain for cross-window compatibility
+    e.dataTransfer.setData('text/plain', JSON.stringify(filesToDrag));
+
+    // Start native drag operation for Finder integration
+    const filePaths = filesToDrag.map(f => f.path);
+    await window.electronAPI.startDrag(filePaths);
+
     e.dataTransfer.effectAllowed = 'move';
   };
 
@@ -100,7 +108,8 @@ export function IconView({ files }: IconViewProps) {
     e.stopPropagation();
 
     try {
-      const data = e.dataTransfer.getData('application/json');
+      // Try text/plain for cross-window support
+      const data = e.dataTransfer.getData('text/plain');
       if (!data) return;
 
       const draggedFiles: FileItem[] = JSON.parse(data);
@@ -141,6 +150,20 @@ export function IconView({ files }: IconViewProps) {
       console.error('Drop handling error:', error);
     }
   };
+
+  // Handle keyboard events for rename
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Only handle Enter key if not already renaming and a file is selected
+      if (e.key === 'Enter' && !renamingItem && selectedFiles.length === 1) {
+        e.preventDefault();
+        setRenamingItem(selectedFiles[0]);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedFiles, renamingItem, setRenamingItem]);
 
   return (
     <>
