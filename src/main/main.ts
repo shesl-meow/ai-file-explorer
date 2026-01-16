@@ -18,6 +18,7 @@ import {
   pushInferenceTask,
   pushExecutionTask
 } from './services/unifiedTaskQueue';
+import { getConfig, getBuildTimeConfig } from './config';
 
 // Dynamic import for ESM modules
 // Use Function constructor to bypass TypeScript's compilation of dynamic import to require()
@@ -88,9 +89,12 @@ function createWindow(): BrowserWindow {
   });
 
   // Load the app
-  if (process.env.NODE_ENV === 'development') {
-    win.loadURL('http://localhost:5173');
-    win.webContents.openDevTools();
+  const buildConfig = getBuildTimeConfig();
+  if (buildConfig.isDevelopment()) {
+    win.loadURL(`http://localhost:${buildConfig.VITE_DEV_SERVER_PORT}`);
+    if (buildConfig.ENABLE_DEV_TOOLS) {
+      win.webContents.openDevTools();
+    }
   } else {
     win.loadFile(path.join(__dirname, '../renderer/index.html'));
   }
@@ -864,12 +868,11 @@ async function invokeClaudeAgentInternal(
   onStep?: (step: ExecutionStep) => void
 ): Promise<{ success: boolean; data?: string; error?: string }> {
   try {
-    // Get AI settings from store
-    const store = await getStore();
-    const aiSettings = store.get('aiSettings');
-    const baseUrl = aiSettings?.baseUrl;
-    const apiKey = aiSettings?.apiKey;
-    const modelName = aiSettings?.modelName;
+    // Get AI settings from config (checks electron-store first, falls back to defaults)
+    const config = await getConfig();
+    const baseUrl = await config.getBaseUrl();
+    const apiKey = await config.getApiKey();
+    const modelName = await config.getModelName();
 
     console.log('Using AI settings:', {
       baseUrl,

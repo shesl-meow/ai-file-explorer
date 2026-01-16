@@ -85,8 +85,11 @@ export function ConnectModal() {
         {() => (
           <>
             <div className="modal-header-fix">
-              <Server size={20} className="text-[#006FEE]" />
-              连接到服务器
+              <div className="modal-icon-wrapper">
+                <Server size={40} className="text-blue-500 drop-shadow-sm" />
+              </div>
+              <h2 className="modal-title">连接到服务器</h2>
+              <p className="modal-description">配置网络连接以访问远程文件系统。</p>
             </div>
             <div className="modal-body-fix space-y-4">
               <div className="modal-input-fix">
@@ -104,7 +107,6 @@ export function ConnectModal() {
                 <select
                   value={protocol}
                   onChange={(e) => setProtocol(e.target.value as typeof protocol)}
-                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:border-[#006FEE] focus:ring-2 focus:ring-[#006FEE]/10"
                 >
                   <option value="smb">SMB / CIFS</option>
                   <option value="ftp">FTP</option>
@@ -153,9 +155,9 @@ export function ConnectModal() {
                 />
               </div>
 
-              <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3">
-                <p className="font-medium mb-1">连接地址预览:</p>
-                <code className="text-[#006FEE] break-all">
+              <div className="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border border-slate-100">
+                <p className="font-medium mb-1 text-slate-700">连接地址预览:</p>
+                <code className="text-blue-600 break-all font-mono">
                   {protocol}://{username ? `${username}@` : ''}{host || 'host'}:{port}{path}
                 </code>
               </div>
@@ -167,6 +169,7 @@ export function ConnectModal() {
               >
                 取消
               </button>
+              <div className="modal-btn-divider" />
               <button 
                 className="modal-btn modal-btn-primary"
                 onClick={handleConnect}

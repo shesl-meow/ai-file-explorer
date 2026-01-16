@@ -199,6 +199,15 @@ export function ColumnView({ files }: ColumnViewProps) {
     }
   };
 
+  const handleBlankAreaContextMenu = (e: React.MouseEvent, columnPath: string) => {
+    // Only show blank area menu if clicking on the column container itself, not on a file item
+    if ((e.target as HTMLElement).closest('.file-item')) {
+      return;
+    }
+    e.preventDefault();
+    showContextMenu(e, null);
+  };
+
   return (
     <>
       <div className="flex h-full">
@@ -213,6 +222,7 @@ export function ColumnView({ files }: ColumnViewProps) {
                   e.stopPropagation();
                   handleDrop(e, undefined, column.path);
                 }}
+                onContextMenu={(e) => handleBlankAreaContextMenu(e, column.path)}
               >
                 {column.files.map((file) => (
                   <div

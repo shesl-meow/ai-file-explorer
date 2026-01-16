@@ -100,10 +100,10 @@ function ExecutionStepDisplay({ step, isExecuting = false }: { step: ExecutionSt
         >
           <button
             onClick={handleFileClick}
-            className="w-full flex items-center gap-2 px-3 py-2 bg-white rounded-lg border border-neutral-100 hover:bg-neutral-50 transition-colors"
+            className="w-full flex items-center gap-2 px-3 py-2 bg-white rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors"
           >
             <FileTypeIcon size={16} style={{ color: fileTypeInfo.color }} />
-            <span className="text-xs font-medium text-neutral-600 flex-1 text-left truncate">{fileName}</span>
+            <span className="text-sm font-medium text-slate-600 flex-1 text-left truncate">{fileName}</span>
           </button>
         </motion.div>
       );
@@ -128,11 +128,11 @@ function ExecutionStepDisplay({ step, isExecuting = false }: { step: ExecutionSt
           animate={{ opacity: 1, height: 'auto' }}
           className="mb-2"
         >
-          <div className={`text-xs font-mono break-words whitespace-pre-wrap ${isExecuting ? 'shimmer-text' : 'text-neutral-500'}`}>
+          <div className={`text-sm font-mono break-words whitespace-pre-wrap ${isExecuting ? 'shimmer-text' : 'text-slate-500'}`}>
             $ {command}
           </div>
           {description && (
-            <div className="text-xs text-neutral-400 mt-1">
+            <div className="text-sm text-slate-400 mt-1">
               {description}
             </div>
           )}
@@ -158,11 +158,11 @@ function ExecutionStepDisplay({ step, isExecuting = false }: { step: ExecutionSt
         animate={{ opacity: 1, height: 'auto' }}
         className="mb-2"
       >
-        <div className={`text-xs font-mono break-words whitespace-pre-wrap ${isExecuting ? 'shimmer-text' : 'text-neutral-500'}`}>
+        <div className={`text-sm font-mono break-words whitespace-pre-wrap ${isExecuting ? 'shimmer-text' : 'text-slate-500'}`}>
           $ {command}
         </div>
         {description && (
-          <div className="text-xs text-neutral-400 mt-1">
+          <div className="text-sm text-slate-400 mt-1">
             {description}
           </div>
         )}
@@ -177,7 +177,7 @@ function ExecutionStepDisplay({ step, isExecuting = false }: { step: ExecutionSt
       animate={{ opacity: 1, height: 'auto' }}
       className="mb-2"
     >
-      <div className="text-xs text-neutral-600 break-words whitespace-pre-wrap leading-relaxed">
+      <div className="text-sm text-slate-600 break-words whitespace-pre-wrap leading-relaxed">
         {step.content.trim()}
       </div>
     </motion.div>
@@ -197,7 +197,8 @@ export function AIPanel() {
     setIntentAnnotation,
     submitAnnotations,
     loadIntentsFromApi,
-    clearBehaviors,
+    focusPromptId,
+    setFocusPromptId,
   } = useFileStore();
 
   const [submitting, setSubmitting] = useState(false);
@@ -214,6 +215,9 @@ export function AIPanel() {
   const startWidthRef = useRef<number>(0);
 
   const isAnnotationMode = aiSettings?.useMode === 'annotation';
+
+  // Check if any prompt is currently executing
+  const hasExecutingPrompt = aiPrompts.some(p => p.status === 'executing');
 
   // Load AI settings on mount
   useEffect(() => {
@@ -280,6 +284,24 @@ export function AIPanel() {
     }
   }, [isAnnotationMode, aiSettings?.behaviorApiToken, intentAnnotations.length, loadIntentsFromApi]);
 
+  // Auto-focus to prompt when focusPromptId changes
+  useEffect(() => {
+    if (focusPromptId && aiPrompts.length > 0) {
+      const promptIndex = aiPrompts.findIndex(p => p.id === focusPromptId);
+      if (promptIndex !== -1) {
+        // Determine slide direction
+        if (promptIndex > currentPromptIndex) {
+          setSlideDirection('right');
+        } else if (promptIndex < currentPromptIndex) {
+          setSlideDirection('left');
+        }
+        setCurrentPromptIndex(promptIndex);
+        // Clear the focus ID after navigation
+        setFocusPromptId(null);
+      }
+    }
+  }, [focusPromptId, aiPrompts, currentPromptIndex, setFocusPromptId]);
+
   // Submit annotations
   const handleSubmitAnnotations = async () => {
     setSubmitting(true);
@@ -339,12 +361,12 @@ export function AIPanel() {
   const renderInferenceContent = () => (
     <div className="flex flex-col h-full overflow-hidden">
       {aiPrompts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center flex-1 text-center text-neutral-400 px-4">
+        <div className="flex flex-col items-center justify-center flex-1 text-center text-slate-400 px-4">
           <Sparkles size={24} className="mb-3 opacity-50" />
-          <p className="text-xs">
+          <p className="text-sm">
             AI 助手正在观察您的操作...
           </p>
-          <p className="text-xs mt-2 opacity-75">
+          <p className="text-sm mt-2 opacity-75">
             基于您的行为模式提供智能建议
           </p>
         </div>
@@ -373,7 +395,7 @@ export function AIPanel() {
                 {/* Execution Steps - Outside the card, part of the sliding content */}
                 {currentPrompt.executionSteps && currentPrompt.executionSteps.length > 0 && (
                   <div className="px-3 pb-3">
-                    <div className="text-[10px] text-neutral-400 font-medium mb-2 flex items-center gap-1">
+                    <div className="ai-section-label mb-2 flex items-center gap-1">
                       <Terminal size={10} />
                       执行过程 ({currentPrompt.executionSteps.length})
                     </div>
@@ -419,16 +441,16 @@ export function AIPanel() {
   const renderAnnotationContent = () => (
     <>
       {annotationLoading ? (
-        <div className="flex flex-col items-center justify-center h-full text-center text-neutral-400 px-4">
+        <div className="flex flex-col items-center justify-center h-full text-center text-slate-400 px-4">
           <Loader2 size={24} className="mb-3 animate-spin text-primary" />
-          <p className="text-xs">加载意图列表...</p>
+          <p className="text-sm">加载意图列表...</p>
         </div>
       ) : intentAnnotations.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-full text-center text-neutral-400 px-4">
+        <div className="flex flex-col items-center justify-center h-full text-center text-slate-400 px-4">
           <Tag size={24} className="mb-3 opacity-50" />
-          <p className="text-xs">暂无意图内容</p>
-          <p className="text-xs mt-2 opacity-75">
-            请确保已配置 Behavior API Token
+          <p className="text-sm">暂无意图内容</p>
+          <p className="text-sm mt-2 opacity-75">
+            请确保已配置 Behavior2Intent API Token
           </p>
         </div>
       ) : (
@@ -447,15 +469,15 @@ export function AIPanel() {
       {intentAnnotations.length > 0 && (
         <div className="mt-4 sticky bottom-0 backdrop-blur-sm pt-2 pb-1">
           {submitError && (
-            <p className="text-xs text-red-500 mb-2 text-center">{submitError}</p>
+            <p className="text-sm text-red-500 mb-2 text-center">{submitError}</p>
           )}
           <button
             onClick={handleSubmitAnnotations}
             disabled={submitting || annotatedCount === 0 || behaviors.length === 0}
-            className={`w-full py-2.5 px-4 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all ${
+            className={`w-full py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all ${
               submitting || annotatedCount === 0 || behaviors.length === 0
-                ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
-                : 'bg-primary text-white hover:bg-primary/90 shadow-sm hover:shadow-md'
+                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                : 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200'
             }`}
           >
             {submitting ? (
@@ -471,7 +493,7 @@ export function AIPanel() {
             )}
           </button>
           {behaviors.length === 0 && (
-            <p className="text-xs text-neutral-400 mt-1 text-center">需要先有行为记录才能提交</p>
+            <p className="text-sm text-slate-400 mt-1 text-center">需要先有行为记录才能提交</p>
           )}
         </div>
       )}
@@ -480,7 +502,7 @@ export function AIPanel() {
 
   return (
     <div
-      className="ai-panel flex-shrink-0 flex flex-col relative bg-neutral-50"
+      className="ai-panel flex-shrink-0 flex flex-col relative bg-slate-50"
       style={{ width: `${width}px` }}
       ref={panelRef}
     >
@@ -497,60 +519,58 @@ export function AIPanel() {
       <BehaviorTrackingModal />
 
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-100 bg-transparent">
+      <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between bg-white">
         <div className="flex items-center gap-2">
-          <div className="relative">
+          <div className={`bg-blue-600 p-1.5 rounded-lg shadow-lg shadow-blue-200 ${!isAnnotationMode && hasExecutingPrompt ? 'text-pulse' : ''}`}>
             {isAnnotationMode ? (
-              <Tag size={16} className="text-amber-500" />
+              <Tag size={14} className="text-white" />
             ) : (
-              <Sparkles size={16} className="text-primary sparkle" />
+              <Sparkles size={14} className="text-white" />
             )}
-            <div className={`absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full ${
-              isAnnotationMode ? 'bg-amber-400' : 'bg-green-400'
-            }`} />
           </div>
-          <span className="font-medium text-xs text-neutral-700">
-            {isAnnotationMode ? '数据标注' : 'AI 助手'}
+          <span className={`ai-panel-title ${!isAnnotationMode && hasExecutingPrompt ? 'text-pulse' : ''}`}>
+            {isAnnotationMode ? '数据标注' : 'AI Copilot'}
           </span>
 
-          {/* Page indicator - right next to title for inference mode */}
+        </div>
+        <div className="flex items-center gap-2">
           {!isAnnotationMode && aiPrompts.length > 1 && (
-            <div className="flex items-center gap-1 ml-1">
+            <div className="flex items-center gap-1">
               <button
                 onClick={handlePrevPrompt}
                 disabled={currentPromptIndex <= 0}
-                className={`p-0.5 rounded transition-colors ${
+                className={`p-1 rounded transition-colors ${
                   currentPromptIndex <= 0
-                    ? 'text-neutral-300 cursor-not-allowed'
-                    : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600'
+                    ? 'text-slate-300 cursor-not-allowed'
+                    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
                 }`}
               >
                 <ChevronLeft size={14} />
               </button>
-              <span className="text-[10px] text-neutral-400 font-mono min-w-[32px] text-center">
+              <span className="ai-badge min-w-[32px] text-center">
                 {currentPromptIndex + 1}/{aiPrompts.length}
               </span>
               <button
                 onClick={handleNextPrompt}
                 disabled={currentPromptIndex >= aiPrompts.length - 1}
-                className={`p-0.5 rounded transition-colors ${
+                className={`p-1 rounded transition-colors ${
                   currentPromptIndex >= aiPrompts.length - 1
-                    ? 'text-neutral-300 cursor-not-allowed'
-                    : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600'
+                    ? 'text-slate-300 cursor-not-allowed'
+                    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
                 }`}
               >
                 <ChevronRight size={14} />
               </button>
             </div>
           )}
+          <button
+            onClick={() => setShowAISettingsModal(true)}
+            className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors"
+            title="AI 设置"
+          >
+            <Settings size={16} />
+          </button>
         </div>
-        <button
-          onClick={() => setShowAISettingsModal(true)}
-          className="p-1 rounded-md hover:bg-neutral-100 transition-colors text-neutral-500 hover:text-neutral-700"
-          title="AI 设置"
-        >
-          <Settings size={14} />
-        </button>
       </div>
 
       {/* Content */}
@@ -565,39 +585,26 @@ export function AIPanel() {
       </div>
 
       {/* Footer info */}
-      <div className="px-4 py-3 border-t border-neutral-100 bg-transparent">
-        <div className="flex items-center justify-between text-xs text-neutral-500">
-          <div className="flex items-center gap-2">
+      {isAnnotationMode && (
+        <div className="p-4 bg-white border-t border-slate-200">
+          <div className="mb-3 flex justify-between items-center px-1">
             <button
               onClick={() => setShowBehaviorTrackingModal(true)}
-              className="flex items-center gap-2 hover:text-neutral-700 transition-colors hover:bg-neutral-100 px-2 py-1 rounded"
-              title="查看行为追踪"
+              className="label-mini hover:text-blue-600 transition-colors cursor-pointer"
             >
-              <span>行为追踪</span>
+              行为追踪
             </button>
-            {isAnnotationMode && behaviors.length > 0 && (
-              <button
-                onClick={clearBehaviors}
-                className="p-0.5 rounded hover:bg-neutral-100 transition-colors text-neutral-400 hover:text-neutral-600"
-                title="清空行为追踪"
-              >
-                <Trash2 size={12} />
-              </button>
-            )}
+            <span className="text-xs font-mono text-blue-600 font-bold">{behaviors.length}/10</span>
           </div>
-          <span className="font-mono bg-neutral-100 px-2 py-0.5 rounded text-neutral-600">
-            {behaviors.length}/10
-          </span>
+          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-4">
+            <div className="bg-blue-600 h-full rounded-full transition-all duration-500" style={{ width: `${(behaviors.length / 10) * 100}%` }}></div>
+          </div>
+          <div className="flex justify-between items-center px-1">
+            <span className="label-mini">已标注</span>
+            <span className="text-xs font-mono text-blue-600 font-bold">{annotatedCount}/{intentAnnotations.length}</span>
+          </div>
         </div>
-        {isAnnotationMode && (
-          <div className="flex items-center justify-between text-xs text-neutral-500 mt-1">
-            <span>已标注</span>
-            <span className="font-mono bg-neutral-100 px-2 py-0.5 rounded text-neutral-600">
-              {annotatedCount}/{intentAnnotations.length}
-            </span>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }

@@ -14,6 +14,7 @@ export function ListView({ files }: ListViewProps) {
   const {
     selectedFiles,
     toggleFileSelection,
+    setSelectedFiles,
     setPreviewFile,
     navigateTo,
     renamingItem,
@@ -37,7 +38,17 @@ export function ListView({ files }: ListViewProps) {
   };
 
   const handleClick = async (e: React.MouseEvent, file: FileItem) => {
-    toggleFileSelection(file, e.metaKey || e.ctrlKey);
+    const isMultiSelect = e.metaKey || e.ctrlKey;
+    const isCurrentlySelected = isSelected(file);
+    
+    // If file is already selected and not multi-select mode, deselect it
+    if (isCurrentlySelected && !isMultiSelect && selectedFiles.length === 1) {
+      setSelectedFiles([]);
+      setPreviewFile(null);
+      return;
+    }
+    
+    toggleFileSelection(file, isMultiSelect);
 
     // Set preview file (only for non-directories)
     if (!file.isDirectory) {
@@ -132,7 +143,7 @@ export function ListView({ files }: ListViewProps) {
       if (!data) return;
 
       const draggedFiles: FileItem[] = JSON.parse(data);
-      
+
       // Determine destination path
       let destinationPath = currentPath;
       if (targetFile && targetFile.isDirectory) {
@@ -170,6 +181,14 @@ export function ListView({ files }: ListViewProps) {
     }
   };
 
+  const handleBlankAreaContextMenu = (e: React.MouseEvent) => {
+    // Only show blank area menu if clicking on the container itself, not on a file row
+    if ((e.target as HTMLElement).closest('[data-file-row]')) {
+      return;
+    }
+    showContextMenu(e, null);
+  };
+
   // Handle keyboard events for rename
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -186,30 +205,31 @@ export function ListView({ files }: ListViewProps) {
 
   return (
     <>
-      <div className="flex h-full">
+      <div className="flex h-full bg-white">
         <div
           className="flex-1 overflow-y-auto"
           onDragOver={handleDragOver}
           onDrop={(e) => handleDrop(e)}
+          onContextMenu={handleBlankAreaContextMenu}
         >
           {/* Header */}
-          <div className="flex items-center px-4 py-2 border-b border-finder-border-dark bg-gray-50/50 text-xs font-medium text-gray-500 sticky top-0 z-10">
+          <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur z-10">
             <button
-              className="flex-1 text-left hover:text-gray-700"
+              className="file-list-header col-span-6 text-left pl-9 hover:text-slate-600"
               onClick={() => handleSort('name')}
             >
               名称
               <SortIndicator field="name" />
             </button>
             <button
-              className="w-24 text-right hover:text-gray-700"
+              className="file-list-header col-span-3 text-left hover:text-slate-600"
               onClick={() => handleSort('modified')}
             >
               修改日期
               <SortIndicator field="modified" />
             </button>
             <button
-              className="w-20 text-right hover:text-gray-700"
+              className="file-list-header col-span-3 text-right hover:text-slate-600"
               onClick={() => handleSort('size')}
             >
               大小
@@ -218,13 +238,14 @@ export function ListView({ files }: ListViewProps) {
           </div>
 
           {/* File list */}
-          <div>
+          <div className="pb-10">
             {files.map((file) => (
               <div
                 key={file.path}
+                data-file-row
                 draggable
-                className={`file-item flex items-center px-4 py-1.5 cursor-pointer border-b border-finder-border ${
-                  isSelected(file) ? 'selected' : ''
+                className={`group grid grid-cols-12 gap-4 px-4 py-3 items-center cursor-pointer border-b border-slate-100 last:border-0 transition-colors ${
+                  isSelected(file) ? 'bg-blue-50/50' : 'hover:bg-blue-50/50'
                 }`}
                 onClick={(e) => handleClick(e, file)}
                 onDoubleClick={() => handleDoubleClick(file)}
@@ -233,18 +254,18 @@ export function ListView({ files }: ListViewProps) {
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, file)}
               >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <FileIcon file={file} size={20} />
+                <div className="col-span-6 flex items-center gap-3">
+                  <FileIcon file={file} size={24} />
                   {renamingItem?.path === file.path ? (
                     <RenameInput file={file} onComplete={() => setRenamingItem(null)} />
                   ) : (
-                    <span className="text-sm truncate">{file.name}</span>
+                    <span className="file-list-name truncate">{file.name}</span>
                   )}
                 </div>
-                <span className="w-24 text-right text-xs text-gray-500">
+                <span className="file-list-meta col-span-3">
                   {formatDate(file.modified)}
                 </span>
-                <span className="w-20 text-right text-xs text-gray-500">
+                <span className="file-list-meta col-span-3 text-right">
                   {file.isDirectory ? '--' : formatFileSize(file.size)}
                 </span>
               </div>

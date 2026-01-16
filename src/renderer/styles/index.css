@@ -2,6 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================
+   统一字体大小系统
+   ============================================ */
+@layer components {
+  /* 侧边栏 */
+  .sidebar-section-title {
+    @apply text-xs font-bold text-slate-400 uppercase tracking-widest;
+  }
+
+  .sidebar-item {
+    @apply text-sm font-medium;
+  }
+
+  /* 工具栏 & 面包屑 */
+  .breadcrumb-text {
+    @apply text-sm;
+  }
+
+  /* 文件列表 */
+  .file-list-header {
+    @apply text-xs font-bold text-slate-400 uppercase tracking-wider;
+  }
+
+  .file-list-name {
+    @apply text-sm font-medium text-slate-700;
+  }
+
+  .file-list-meta {
+    @apply text-sm text-slate-400 font-normal;
+  }
+
+  /* AI 面板 */
+  .ai-panel-title {
+    @apply text-sm font-bold text-slate-700 tracking-tight;
+  }
+
+  .ai-card-content {
+    @apply text-base text-slate-600 leading-relaxed;
+  }
+
+  .ai-card-button {
+    @apply text-xs;
+  }
+
+  .ai-card-timestamp {
+    @apply text-xxs text-slate-300 font-mono;
+  }
+
+  .ai-section-label {
+    @apply text-xxs text-slate-400 font-medium;
+  }
+
+  .ai-badge {
+    @apply text-xxs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium;
+  }
+
+  /* 通用 */
+  .label-small {
+    @apply text-xs text-slate-500;
+  }
+
+  .label-mini {
+    @apply text-xxs text-slate-400 uppercase tracking-widest font-bold;
+  }
+}
+
 /* macOS-style scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -74,15 +140,15 @@
 
 /* Sidebar styling */
 .sidebar {
-  @apply bg-finder-sidebar;
+  @apply bg-finder-sidebar border-r border-slate-200;
   backdrop-filter: blur(20px);
 }
 
 /* AI Panel styling */
 .ai-panel {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(245, 245, 250, 0.95) 100%);
+  background: linear-gradient(135deg, rgba(248, 250, 252, 0.95) 0%, rgba(241, 245, 249, 0.95) 100%);
   backdrop-filter: blur(20px);
-  @apply border-l border-finder-border;
+  @apply border-l border-slate-200;
 }
 
 /* Tab styling */
@@ -109,41 +175,21 @@
 
 /* Context menu styling */
 .context-menu {
-  @apply bg-ui-panel border border-finder-border-dark;
+  @apply bg-white border border-slate-200;
   backdrop-filter: blur(20px);
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-}
-
-/* Breadcrumb styling */
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 12px;
-  font-size: 13px;
-  color: #666;
-}
-
-.breadcrumb-item {
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: background-color 0.15s ease;
-}
-
-.breadcrumb-item:hover {
-  @apply bg-finder-hover;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 /* Input field styling for rename */
 .rename-input {
   outline: none;
-  border: 2px solid #006FEE;
-  border-radius: 4px;
+  border: 2px solid #2563eb;
+  border-radius: 6px;
   padding: 2px 6px;
   font-size: 13px;
   background: white;
+  @apply text-slate-700;
 }
 
 /* Empty state */
@@ -153,13 +199,13 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #999;
+  @apply text-slate-400;
 }
 
 /* Loading spinner */
 .loading-spinner {
-  border: 2px solid rgba(0, 111, 238, 0.2);
-  border-top: 2px solid #006FEE;
+  border: 2px solid rgba(37, 99, 235, 0.2);
+  border-top: 2px solid #2563eb;
   border-radius: 50%;
   width: 24px;
   height: 24px;
@@ -178,7 +224,7 @@
 }
 
 /* ============================================
-   Fix HeroUI Modal/Overlay visibility 
+   Fix HeroUI Modal/Overlay visibility
    Critical for Electron apps - using custom classes
    ============================================ */
 
@@ -192,25 +238,55 @@
   z-index: 50 !important;
 }
 
-/* Custom modal backdrop class */
+/* Custom modal backdrop class - Glassmorphism effect */
+.modal-backdrop-fix,
+.modal-backdrop-fix * {
+  background-color: rgba(15, 23, 42, 0.1) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
 .modal-backdrop-fix {
   position: fixed !important;
   inset: 0 !important;
-  background-color: rgba(0, 0, 0, 0.5) !important;
-  z-index: -1 !important;
+  z-index: 40 !important;
 }
 
-/* Custom modal base class */
+/* Direct override for HeroUI Modal backdrop elements - multiple selectors for compatibility */
+.modal-wrapper-fix [data-slot="backdrop"],
+.modal-wrapper-fix [data-backdrop],
+.modal-wrapper-fix > div[class*="backdrop"],
+.modal-wrapper-fix > div[class*="Backdrop"],
+.modal-wrapper-fix > [class*="backdrop"],
+.modal-wrapper-fix [role="presentation"] {
+  background-color: rgba(15, 23, 42, 0.1) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+  z-index: 40 !important;
+}
+
+/* Global backdrop style for any modal backdrop */
+body > [class*="backdrop"],
+body > [data-backdrop],
+[class*="modal"][class*="backdrop"] {
+  background-color: rgba(15, 23, 42, 0.1) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+/* Custom modal base class - Modern macOS style with glassmorphism */
 .modal-base-fix {
   position: relative !important;
   z-index: 1 !important;
-  max-width: 24rem !important;
+  max-width: 28rem !important;
   width: 100% !important;
   max-height: 90vh !important;
   margin: 1rem !important;
-  background: white !important;
-  border-radius: 0.75rem !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+  @apply bg-white !important;
+  border-radius: 1.5rem !important;
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.25),
+    0 0 0 1px rgba(0, 0, 0, 0.05) !important;
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column !important;
@@ -218,41 +294,61 @@
 
 /* Medium modal size */
 .modal-base-fix-md {
-  max-width: 28rem !important;
+  max-width: 32rem !important;
 }
 
-/* Modal header styling */
+/* Modal header styling - Centered icon and title style */
 .modal-header-fix {
   display: flex !important;
+  flex-direction: column !important;
   align-items: center !important;
-  gap: 0.5rem !important;
-  padding: 1rem 1.25rem !important;
-  font-size: 1rem !important;
-  font-weight: 600 !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+  padding: 2rem 2rem 1rem 2rem !important;
   flex-shrink: 0 !important;
 }
 
-/* Modal body styling */
+.modal-header-fix .modal-icon-wrapper {
+  width: 5rem !important;
+  height: 5rem !important;
+  @apply bg-blue-50 rounded-3xl flex items-center justify-center mb-6 shadow-inner !important;
+}
+
+.modal-header-fix .modal-title {
+  @apply text-xl font-bold text-slate-800 mb-2 !important;
+}
+
+.modal-header-fix .modal-description {
+  @apply text-sm text-slate-400 text-center px-4 mb-8 !important;
+}
+
+/* Modal body styling - Better spacing */
 .modal-body-fix {
-  padding: 0.75rem !important;
+  padding: 0 2rem 2rem 2rem !important;
   overflow-y: auto !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
 }
 
-/* Modal footer styling */
+/* Modal footer styling - Horizontal button layout */
 .modal-footer-fix {
   display: flex !important;
-  justify-content: flex-end !important;
-  gap: 0.5rem !important;
-  padding: 0.75rem 1.25rem !important;
-  border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
-  background: rgba(0, 0, 0, 0.02) !important;
+  border-top: 1px solid rgb(241 245 249) !important;
   flex-shrink: 0 !important;
 }
 
-/* Custom input styling for modal */
+.modal-footer-fix .modal-btn {
+  flex: 1 !important;
+  padding: 1rem !important;
+  border-radius: 0 !important;
+  @apply text-sm font-semibold !important;
+  transition: all 0.2s ease !important;
+}
+
+.modal-footer-fix .modal-btn-divider {
+  width: 1px !important;
+  @apply bg-slate-100 !important;
+}
+
+/* Custom input styling for modal - Centered input style */
 .modal-input-fix {
   width: 100% !important;
 }
@@ -260,64 +356,73 @@
 .modal-input-fix label {
   display: block !important;
   margin-bottom: 0.5rem !important;
-  font-size: 0.875rem !important;
+  @apply text-sm !important;
   font-weight: 500 !important;
-  color: #374151 !important;
+  @apply text-slate-700 !important;
 }
 
-.modal-input-fix input {
+.modal-input-fix input,
+.modal-input-fix select {
   width: 100% !important;
-  padding: 0.625rem 0.75rem !important;
-  font-size: 0.875rem !important;
-  border: 1px solid #d1d5db !important;
-  border-radius: 0.5rem !important;
-  background: white !important;
-  transition: border-color 0.15s, box-shadow 0.15s !important;
+  padding: 0.875rem 1.25rem !important;
+  @apply text-sm !important;
+  @apply border-2 border-slate-100 !important;
+  border-radius: 1rem !important;
+  @apply bg-slate-50 !important;
+  @apply text-slate-700 !important;
+  font-weight: 500 !important;
+  transition: all 0.2s ease !important;
 }
 
-.modal-input-fix input:focus {
+/* Centered input for simple modals - larger text */
+.modal-input-fix input.modal-input-centered {
+  @apply text-base !important;
+  text-align: center !important;
+}
+
+.modal-input-fix input:focus,
+.modal-input-fix select:focus {
   outline: none !important;
-  border-color: #006FEE !important;
-  box-shadow: 0 0 0 3px rgba(0, 111, 238, 0.1) !important;
+  @apply border-blue-500/50 !important;
+  @apply ring-4 ring-blue-500/10 !important;
 }
 
 .modal-input-fix input::placeholder {
-  color: #9ca3af !important;
+  @apply text-slate-300 !important;
 }
 
-/* Modal button styling */
+/* Modal button styling - Horizontal layout style */
 .modal-btn {
-  padding: 0.5rem 1rem !important;
-  font-size: 0.875rem !important;
-  font-weight: 500 !important;
-  border-radius: 0.5rem !important;
   cursor: pointer !important;
-  transition: all 0.15s !important;
+  transition: all 0.2s ease !important;
+  border: none !important;
+  background: transparent !important;
 }
 
 .modal-btn-secondary {
-  background: #f3f4f6 !important;
-  color: #374151 !important;
-  border: none !important;
+  @apply text-slate-400 !important;
 }
 
 .modal-btn-secondary:hover {
-  background: #e5e7eb !important;
+  @apply bg-slate-50 !important;
 }
 
 .modal-btn-primary {
-  background: #006FEE !important;
-  color: white !important;
-  border: none !important;
+  @apply text-blue-600 !important;
+  font-weight: 700 !important;
 }
 
 .modal-btn-primary:hover {
-  background: #005bc4 !important;
+  @apply bg-blue-50 !important;
 }
 
 .modal-btn-primary:disabled {
-  opacity: 0.6 !important;
+  @apply opacity-50 !important;
   cursor: not-allowed !important;
+}
+
+.modal-btn-primary:disabled:hover {
+  @apply bg-transparent !important;
 }
 
 /* Sparkles animation for AI panel */
@@ -349,9 +454,9 @@
 .shimmer-text {
   background: linear-gradient(
     90deg,
-    #6c757d 0%,
-    #adb5bd 50%,
-    #6c757d 100%
+    #64748b 0%,
+    #94a3b8 50%,
+    #64748b 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
@@ -363,10 +468,10 @@
 /* Pulse glow animation for executing state */
 @keyframes pulse-glow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(0, 111, 238, 0.4);
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(0, 111, 238, 0);
+    box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
   }
 }
 
@@ -377,11 +482,25 @@
 /* Drag and drop visual feedback */
 .drag-over {
   @apply bg-finder-selected;
-  outline: 2px dashed #006FEE;
+  outline: 2px dashed #2563eb;
   outline-offset: -2px;
+}
+
+/* Text pulse animation for AI Copilot executing state */
+@keyframes text-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.text-pulse {
+  animation: text-pulse 1.5s ease-in-out infinite;
 }
 
 /* File preview panel */
 .preview-panel {
-  @apply bg-white border-l border-finder-border-dark;
+  @apply bg-white border-l border-slate-200;
 }

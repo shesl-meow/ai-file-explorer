@@ -112,43 +112,28 @@ export function Breadcrumb() {
   const hasMoreSegments = segments.length > 4;
 
   return (
-    <div className="breadcrumb flex items-center gap-0.5 ml-2">
-      {/* Home button */}
-      <button
-        onClick={() => navigateTo(homeDir)}
-        onDragOver={(e) => handleDragOver(e, homeDir)}
-        onDragLeave={handleDragLeave}
-        onDrop={(e) => handleDrop(e, homeDir)}
-        className={`breadcrumb-item flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors ${
-          dragOverPath === homeDir
-            ? 'bg-blue-100 text-gray-700'
-            : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
-        }`}
-      >
-        <Home size={14} />
-      </button>
-
+    <div className="breadcrumb-text flex items-center gap-2">
       {hasMoreSegments && (
         <>
-          <ChevronRight size={12} className="text-gray-400" />
-          <span className="text-gray-400">...</span>
+          <span className="text-slate-400">...</span>
+          <span className="text-slate-300">/</span>
         </>
       )}
 
       {visibleSegments.map((segment, index) => (
-        <div key={segment.path} className="flex items-center">
-          <ChevronRight size={12} className="text-gray-400" />
+        <div key={segment.path} className="flex items-center gap-2">
+          {index > 0 && <span className="text-slate-300">/</span>}
           <button
             onClick={() => navigateTo(segment.path)}
             onDragOver={(e) => handleDragOver(e, segment.path)}
             onDragLeave={handleDragLeave}
             onDrop={(e) => handleDrop(e, segment.path)}
-            className={`breadcrumb-item px-1.5 py-0.5 rounded transition-colors ${
+            className={`transition-colors ${
               dragOverPath === segment.path
-                ? 'bg-blue-100 text-gray-700'
+                ? 'bg-blue-100 text-slate-700'
                 : index === visibleSegments.length - 1
-                ? 'text-gray-900 font-medium hover:bg-gray-100'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+                ? 'text-slate-700 font-semibold'
+                : 'text-slate-400'
             }`}
           >
             {getDisplayName(segment)}

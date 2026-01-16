@@ -1,17 +1,18 @@
 /**
  * Behavior Prompt Service (Main Process)
- * 
+ *
  * 负责将 behaviors 转换为 AI prompts 的服务
  * 采用 Producer-Consumer 模式，确保请求串行执行并自动合并
  */
 
-import { 
-  BehaviorRecord, 
-  AIPrompt, 
+import {
+  BehaviorRecord,
+  AIPrompt,
   AISettings,
   Behavior2IntentRequest,
   Behavior2IntentResponse
 } from '../../shared/types';
+import { getBuildTimeConfig } from '../config';
 
 // ============================================================================
 // Types
@@ -43,29 +44,31 @@ export function setAISettingsGetter(getter: AISettingsGetter): void {
 // Behavior to Prompt Function - Network Request Implementation
 // ============================================================================
 
-const BEHAVIOR2INTENT_ENDPOINT = 'https://api.haitai-social.com/aigc_api/v7/behavior2intent';
-
 export async function behaviorListToPrompt(behaviors: BehaviorRecord[]): Promise<string> {
   console.log('behaviorListToPrompt: ', behaviors);
   // Get token from aiSettings
   const aiSettings = await globalAISettingsGetter?.();
   const token = aiSettings?.behaviorApiToken;
   const useMode = aiSettings?.useMode;
-  
+
   if (!token) {
     console.warn('[behaviorListToPrompt] No behaviorApiToken configured, returning placeholder');
-    return 'AI助手placeholder - 请配置 Behavior API Token';
+    return 'AI助手placeholder - 请配置 Behavior2Intent API Token';
   }
 
   if (useMode === 'annotation') {
     console.log('[behaviorListToPrompt] Annotation mode, 标注模式下不进行意图推理');
     return '';
   }
-  
+
   try {
+    // Get the API endpoint from build-time configuration
+    const buildConfig = getBuildTimeConfig();
+    const endpoint = buildConfig.BEHAVIOR_API_ENDPOINT;
+
     const requestBody: Behavior2IntentRequest = { behaviors };
-    
-    const response = await fetch(BEHAVIOR2INTENT_ENDPOINT, {
+
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -81,7 +84,7 @@ export async function behaviorListToPrompt(behaviors: BehaviorRecord[]): Promise
     }
     
     const result = await response.json() as Behavior2IntentResponse;
-    return result.intent || result.error || 'No intent generated';
+    return result.intent;
   } catch (error) {
     console.error('[behaviorListToPrompt] Network error:', error);
     throw error;

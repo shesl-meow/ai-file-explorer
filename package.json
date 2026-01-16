@@ -4,17 +4,17 @@
   "description": "A cross-platform file explorer with AI assistant",
   "main": "dist/main/main.js",
   "scripts": {
-    "dev": "concurrently \"npm run dev:renderer\" \"npm run dev:main\"",
-    "dev:renderer": "vite",
-    "dev:main": "tsc -p tsconfig.main.json && NODE_ENV=development electron .",
+    "dev": "cross-env NODE_ENV=development concurrently \"npm run dev:renderer\" \"npm run dev:main\"",
+    "dev:renderer": "cross-env NODE_ENV=development vite",
+    "dev:main": "cross-env NODE_ENV=development npx tsx scripts/build-main.ts && electron .",
     "build": "npm run build:renderer && npm run build:main",
-    "build:renderer": "vite build",
-    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "cross-env NODE_ENV=production vite build",
+    "build:main": "cross-env NODE_ENV=production npx tsx scripts/build-main.ts",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",
     "dist:mac": "npm run build && electron-builder --mac",
-    "test": "npx tsx test/runner.ts",
-    "test:all": "npx tsx test/runner.ts"
+    "test": "cross-env NODE_ENV=test npx tsx test/runner.ts",
+    "test:all": "cross-env NODE_ENV=test npx tsx test/runner.ts"
   },
   "keywords": [
     "electron",
@@ -31,6 +31,7 @@
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.16",
     "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
     "electron": "^28.0.0",
     "electron-builder": "^24.9.1",
     "postcss": "^8.4.32",

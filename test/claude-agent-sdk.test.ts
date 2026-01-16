@@ -1,24 +1,30 @@
 /**
  * Claude Agent SDK Test
- * 
+ *
  * 测试 Claude Agent SDK 的基本调用是否成功
  * 运行: npm run test:claude-sdk
  */
 
-import * as dotenv from 'dotenv';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import * as path from 'path';
+import {
+  loadEnvFiles,
+  getNodeEnv,
+  getEnvVar,
+} from '../src/config/env';
 
 // Load environment variables
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+const projectRoot = path.resolve(__dirname, '..');
+const nodeEnv = getNodeEnv();
+const envVars = loadEnvFiles(projectRoot, nodeEnv);
 
 async function testClaudeAgentSDK() {
   console.log('🚀 开始测试 Claude Agent SDK...\n');
 
   // Check environment variables
-  const baseUrl = process.env.BASE_URL;
-  const apiKey = process.env.API_KEY;
-  const modelName = process.env.MODEL_NAME;
+  const baseUrl = getEnvVar(envVars, 'BASE_URL');
+  const apiKey = getEnvVar(envVars, 'API_KEY');
+  const modelName = getEnvVar(envVars, 'MODEL_NAME');
 
   if (!baseUrl || !apiKey || !modelName) {
     console.error('❌ 错误: 缺少环境变量');

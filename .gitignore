@@ -5,6 +5,7 @@ node_modules/
 dist/
 release/
 log/
+src/main/generated/
 
 # IDE
 .idea/
@@ -25,6 +26,10 @@ yarn-error.log*
 # Environment
 .env
 .env.local
+.env.development
+.env.development.local
+.env.production
+.env.production.local
 .env.*.local
 
 # TypeScript

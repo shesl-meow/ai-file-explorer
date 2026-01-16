@@ -113,7 +113,7 @@ export function IconView({ files }: IconViewProps) {
       if (!data) return;
 
       const draggedFiles: FileItem[] = JSON.parse(data);
-      
+
       // Determine destination path
       let destinationPath = currentPath;
       if (targetFile && targetFile.isDirectory) {
@@ -151,6 +151,14 @@ export function IconView({ files }: IconViewProps) {
     }
   };
 
+  const handleBlankAreaContextMenu = (e: React.MouseEvent) => {
+    // Only show blank area menu if clicking on the container itself, not on a file item
+    if ((e.target as HTMLElement).closest('[data-file-item]')) {
+      return;
+    }
+    showContextMenu(e, null);
+  };
+
   // Handle keyboard events for rename
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -172,10 +180,12 @@ export function IconView({ files }: IconViewProps) {
           className="icon-view flex-1 overflow-y-auto"
           onDragOver={handleDragOver}
           onDrop={(e) => handleDrop(e)}
+          onContextMenu={handleBlankAreaContextMenu}
         >
           {files.map((file) => (
             <div
               key={file.path}
+              data-file-item
               draggable
               className={`flex flex-col items-center p-2 rounded-lg cursor-pointer transition-colors w-[90px] ${
                 isSelected(file) ? 'bg-finder-selected' : 'hover:bg-finder-hover'

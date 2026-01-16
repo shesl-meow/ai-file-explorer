@@ -28,7 +28,8 @@ interface FileStore {
   // AI Behavior tracking (shared across windows)
   behaviors: BehaviorRecord[];
   aiPrompts: AIPrompt[];
-  
+  focusPromptId: string | null;  // ID of prompt to focus on in AIPanel
+
   // Network connections
   networkConnections: NetworkConnection[];
   
@@ -80,7 +81,8 @@ interface FileStore {
   updateAIPromptContent: (promptId: string, content: string) => void;
   addAIPromptExecutionStep: (promptId: string, step: ExecutionStep) => void;
   queuePromptExecution: (promptId: string, editedContent?: string) => Promise<void>;
-  
+  setFocusPromptId: (promptId: string | null) => void;  // Set prompt to focus on in AIPanel
+
   // Network connections
   setNetworkConnections: (connections: NetworkConnection[]) => void;
   addNetworkConnection: (connection: NetworkConnection) => Promise<void>;
@@ -132,7 +134,8 @@ export const useFileStore = create<FileStore>((set, get) => ({
   
   behaviors: [],
   aiPrompts: [],
-  
+  focusPromptId: null,
+
   networkConnections: [],
   
   aiSettings: null,
@@ -333,7 +336,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
     // Queue the execution (result will come via IPC event)
     await window.electronAPI.queueClaudeAgent(promptId, contentToRun, currentPath);
   },
-  
+
+  setFocusPromptId: (promptId) => set({ focusPromptId: promptId }),
+
   // Network connections
   setNetworkConnections: (connections) => set({ networkConnections: connections }),
   

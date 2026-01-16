@@ -126,19 +126,19 @@ export function Sidebar() {
   };
 
   return (
-    <div className="sidebar w-[200px] flex-shrink-0 border-r border-finder-border overflow-y-auto">
+    <div className="sidebar w-[200px] flex-shrink-0 border-r border-slate-200 overflow-y-auto">
       {/* Favorites section */}
-      <div className="py-2">
+      <div className="py-3">
         <button
           onClick={() => toggleSection('favorites')}
-          className="flex items-center gap-1 px-3 py-1 w-full text-left text-xs font-semibold text-gray-500 uppercase tracking-wider hover:bg-finder-hover transition-colors"
+          className="sidebar-section-title flex items-center gap-1 px-3 py-1.5 w-full text-left hover:bg-finder-hover transition-colors"
         >
           {expandedSections.favorites ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           收藏
         </button>
         
         {expandedSections.favorites && (
-          <div className="mt-1">
+          <div className="mt-1 space-y-1 px-2">
             {favorites.map((item) => (
               <button
                 key={item.path}
@@ -146,15 +146,15 @@ export function Sidebar() {
                 onDragOver={(e) => handleDragOver(e, item.path)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, item.path)}
-                className={`flex items-center gap-2 px-4 py-1.5 w-full text-left text-sm transition-colors ${
+                className={`sidebar-item flex items-center gap-3 px-3 py-2.5 w-full text-left rounded-xl transition-all duration-200 ${
                   isActive(item.path)
-                    ? 'bg-finder-selected text-primary'
+                    ? 'bg-white text-blue-600 shadow-sm border border-slate-100'
                     : dragOverPath === item.path
-                    ? 'bg-blue-100'
-                    : 'text-gray-700 hover:bg-finder-hover'
+                    ? 'bg-blue-100 text-slate-700'
+                    : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-800'
                 }`}
               >
-                <span className={isActive(item.path) ? 'text-primary' : 'text-gray-500'}>
+                <span className={`w-4 h-4 flex items-center justify-center ${isActive(item.path) ? 'text-blue-500' : 'text-slate-400'}`}>
                   {item.icon}
                 </span>
                 {item.name}
@@ -165,17 +165,17 @@ export function Sidebar() {
       </div>
 
       {/* Locations section */}
-      <div className="py-2 border-t border-finder-border">
+      <div className="py-3 border-t border-slate-200">
         <button
           onClick={() => toggleSection('locations')}
-          className="flex items-center gap-1 px-3 py-1 w-full text-left text-xs font-semibold text-gray-500 uppercase tracking-wider hover:bg-finder-hover transition-colors"
+          className="sidebar-section-title flex items-center gap-1 px-3 py-1.5 w-full text-left hover:bg-finder-hover transition-colors"
         >
           {expandedSections.locations ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           位置
         </button>
-        
+
         {expandedSections.locations && (
-          <div className="mt-1">
+          <div className="mt-1 space-y-1 px-2">
             {drives.map((drive) => (
               <button
                 key={drive.path}
@@ -183,15 +183,15 @@ export function Sidebar() {
                 onDragOver={(e) => handleDragOver(e, drive.path)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, drive.path)}
-                className={`flex items-center gap-2 px-4 py-1.5 w-full text-left text-sm transition-colors ${
+                className={`sidebar-item flex items-center gap-3 px-3 py-2.5 w-full text-left rounded-xl transition-all duration-200 ${
                   isActive(drive.path)
-                    ? 'bg-finder-selected text-primary'
+                    ? 'bg-white text-blue-600 shadow-sm border border-slate-100'
                     : dragOverPath === drive.path
-                    ? 'bg-blue-100'
-                    : 'text-gray-700 hover:bg-finder-hover'
+                    ? 'bg-blue-100 text-slate-700'
+                    : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-800'
                 }`}
               >
-                <span className={isActive(drive.path) ? 'text-primary' : 'text-gray-500'}>
+                <span className={`w-4 h-4 flex items-center justify-center ${isActive(drive.path) ? 'text-blue-500' : 'text-slate-400'}`}>
                   <HardDrive size={16} />
                 </span>
                 {drive.name}
@@ -202,47 +202,45 @@ export function Sidebar() {
       </div>
 
       {/* Network section */}
-      <div className="py-2 border-t border-finder-border">
+      <div className="py-3 border-t border-slate-200">
         <button
           onClick={() => toggleSection('network')}
-          className="flex items-center gap-1 px-3 py-1 w-full text-left text-xs font-semibold text-gray-500 uppercase tracking-wider hover:bg-finder-hover transition-colors"
+          className="sidebar-section-title flex items-center gap-1 px-3 py-1.5 w-full text-left hover:bg-finder-hover transition-colors"
         >
           {expandedSections.network ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           网络
         </button>
-        
+
         {expandedSections.network && (
-          <div className="mt-1">
+          <div className="mt-1 space-y-1 px-2">
             {/* Connect to server button */}
             <button
               onClick={() => setShowConnectModal(true)}
-              className="flex items-center gap-2 px-4 py-1.5 w-full text-left text-sm text-gray-700 hover:bg-finder-hover transition-colors"
+              className="sidebar-item flex items-center gap-3 px-3 py-2 w-full text-left text-slate-400 hover:text-slate-600 hover:bg-finder-hover transition-all duration-200 rounded-lg"
             >
-              <span className="text-gray-500">
-                <Plus size={16} />
-              </span>
+              <span className="text-lg">+</span>
               连接服务器...
             </button>
-            
+
             {/* Saved network connections */}
             {networkConnections.map((connection) => (
               <div
                 key={connection.id}
-                className="group flex items-center justify-between px-4 py-1.5 w-full text-left text-sm text-gray-700 hover:bg-finder-hover transition-colors cursor-pointer"
+                className="sidebar-item group flex items-center justify-between px-3 py-2.5 w-full text-left text-slate-500 hover:bg-slate-200/50 hover:text-slate-800 transition-all duration-200 cursor-pointer rounded-xl"
                 onClick={() => {
                   // TODO: Implement actual connection
                   console.log('Connect to:', connection);
                 }}
               >
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <span className="text-gray-500 flex-shrink-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span className="text-slate-400 flex-shrink-0 w-4 h-4">
                     <Server size={16} />
                   </span>
-                  <span className="truncate">{connection.name}</span>
+                  <span className="truncate font-medium">{connection.name}</span>
                 </div>
                 <button
                   onClick={(e) => handleRemoveConnection(e, connection.id)}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-black/10 rounded transition-opacity"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-slate-400/20 rounded transition-all"
                 >
                   <X size={12} />
                 </button>

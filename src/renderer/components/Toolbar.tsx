@@ -1,49 +1,16 @@
 import { useFileStore } from '../store/useFileStore';
-import { Button, ButtonGroup, Tooltip } from '@heroui/react';
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  LayoutGrid, 
-  List, 
-  Columns, 
-  FolderPlus,
-  FilePlus,
+import {
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
-  RefreshCw
+  RefreshCw,
+  Search
 } from 'lucide-react';
 import { Breadcrumb } from './Breadcrumb';
-
-// macOS 风格的 Tooltip 样式配置
-const tooltipProps = {
-  delay: 400,
-  closeDelay: 0,
-  classNames: {
-    base: "before:bg-transparent",
-    content: [
-      "py-1.5 px-2.5 rounded-lg",
-      "text-xs font-medium",
-      "bg-zinc-800/95 text-white",
-      "shadow-lg shadow-black/20",
-      "backdrop-blur-md",
-      "border border-white/10",
-    ].join(" "),
-  },
-  motionProps: {
-    variants: {
-      exit: {
-        opacity: 0,
-        scale: 0.95,
-        transition: { duration: 0.1, ease: "easeIn" }
-      },
-      enter: {
-        opacity: 1,
-        scale: 1,
-        transition: { duration: 0.15, ease: "easeOut" }
-      },
-    },
-  },
-};
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { AIPrompt } from '../types';
 
 export function Toolbar() {
   const {
@@ -60,7 +27,13 @@ export function Toolbar() {
     currentPath,
     setFiles,
     setLoading,
+    addAIPrompt,
+    queuePromptExecution,
+    setFocusPromptId,
   } = useFileStore();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 
   const handleRefresh = async () => {
     if (!currentPath) return;
@@ -72,133 +45,138 @@ export function Toolbar() {
     setLoading(false);
   };
 
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const query = searchQuery.trim();
+    if (!query) return;
+
+    // 创建新的 AI Prompt
+    const prompt: AIPrompt = {
+      id: `prompt-${Date.now()}`,
+      content: `搜索文件在哪里: ${query}`,
+      timestamp: Date.now(),
+      status: 'init',
+    };
+
+    // 添加 prompt
+    addAIPrompt(prompt);
+
+    // 将 AIPanel focus 到这个新的 prompt
+    setFocusPromptId(prompt.id);
+
+    // 自动触发执行
+    await queuePromptExecution(prompt.id);
+
+    // 清空搜索框并收缩
+    setSearchQuery('');
+    setIsSearchExpanded(false);
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // 防止回车键事件冒泡到文件视图
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const form = (e.target as HTMLInputElement).closest('form');
+      if (form) {
+        form.dispatchEvent(new Event('submit', { bubbles: true }));
+      }
+    }
+  };
+
   return (
-    <div className="flex items-center justify-between px-3 py-2 border-b border-black/5 bg-background/50">
+    <div className="h-14 border-b border-slate-100 flex items-center justify-between px-6 bg-white/80 backdrop-blur-md sticky top-0 z-10">
       {/* Navigation buttons */}
-      <div className="flex items-center gap-2">
-        <ButtonGroup size="sm" variant="flat">
-          <Tooltip content="后退" {...tooltipProps}>
-            <Button
-              isIconOnly
-              isDisabled={!canNavigateBack()}
-              onPress={navigateBack}
-              className="min-w-8"
-            >
-              <ChevronLeft size={16} />
-            </Button>
-          </Tooltip>
-          <Tooltip content="前进" {...tooltipProps}>
-            <Button
-              isIconOnly
-              isDisabled={!canNavigateForward()}
-              onPress={navigateForward}
-              className="min-w-8"
-            >
-              <ChevronRight size={16} />
-            </Button>
-          </Tooltip>
-        </ButtonGroup>
+      <div className="flex items-center gap-6">
+        <div className="flex items-center gap-3">
+          <button
+            disabled={!canNavigateBack()}
+            onClick={navigateBack}
+            className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            disabled={!canNavigateForward()}
+            onClick={navigateForward}
+            className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
 
         {/* Breadcrumb */}
         <Breadcrumb />
       </div>
 
       {/* Right side tools */}
-      <div className="flex items-center gap-2">
-        {/* Create buttons */}
-        <ButtonGroup size="sm" variant="flat">
-          <Tooltip content="新建文件夹" {...tooltipProps}>
-            <Button
-              isIconOnly
-              onPress={() => setShowCreateFolderModal(true)}
-              className="min-w-8"
-            >
-              <FolderPlus size={16} />
-            </Button>
-          </Tooltip>
-          <Tooltip content="新建文件" {...tooltipProps}>
-            <Button
-              isIconOnly
-              onPress={() => setShowCreateFileModal(true)}
-              className="min-w-8"
-            >
-              <FilePlus size={16} />
-            </Button>
-          </Tooltip>
-        </ButtonGroup>
-
-        {/* Refresh button */}
-        <Tooltip content="刷新" {...tooltipProps}>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="flat"
-            onPress={handleRefresh}
-            className="min-w-8"
-          >
-            <RefreshCw size={16} />
-          </Button>
-        </Tooltip>
-
-        {/* Hidden files toggle */}
-        <Tooltip content={showHiddenFiles ? '隐藏隐藏文件' : '显示隐藏文件'} {...tooltipProps}>
-          <Button
-            isIconOnly
-            size="sm"
-            variant={showHiddenFiles ? 'solid' : 'flat'}
-            color={showHiddenFiles ? 'primary' : 'default'}
-            onPress={toggleHiddenFiles}
-            className="min-w-8"
-          >
-            {showHiddenFiles ? <Eye size={16} /> : <EyeOff size={16} />}
-          </Button>
-        </Tooltip>
-
-        {/* View mode buttons */}
-        <ButtonGroup size="sm" variant="flat">
-          <Tooltip content="图标视图" {...tooltipProps}>
-            <Button
-              isIconOnly
-              variant="flat"
-              onPress={() => setViewMode('icons')}
-              className={`min-w-8 ${
-                viewMode === 'icons'
-                  ? 'text-gray-900'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              <LayoutGrid size={16} />
-            </Button>
-          </Tooltip>
-          <Tooltip content="列表视图" {...tooltipProps}>
-            <Button
-              isIconOnly
-              variant="flat"
-              onPress={() => setViewMode('list')}
-              className={`min-w-8 ${
-                viewMode === 'list'
-                  ? 'text-gray-900'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              <List size={16} />
-            </Button>
-          </Tooltip>
-          <Tooltip content="分栏视图" {...tooltipProps}>
-            <Button
-              isIconOnly
-              variant="flat"
-              onPress={() => setViewMode('columns')}
-              className={`min-w-8 ${
-                viewMode === 'columns'
-                  ? 'text-gray-900'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              <Columns size={16} />
-            </Button>
-          </Tooltip>
-        </ButtonGroup>
+      <div className="flex items-center gap-3">
+        {/* Search input */}
+        <form onSubmit={handleSearch} className="flex items-center">
+          <AnimatePresence mode="wait">
+            {isSearchExpanded ? (
+              <motion.div
+                key="search-input"
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: 'auto', opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                className="relative"
+              >
+                <Search
+                  size={16}
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none z-10"
+                />
+                <input
+                  type="text"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onBlur={() => {
+                    if (!searchQuery.trim()) {
+                      setIsSearchExpanded(false);
+                    }
+                  }}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Search..."
+                  className="pl-9 pr-4 py-1.5 w-64 text-sm border border-slate-200 rounded-lg
+                           focus:outline-none focus:border-blue-400
+                           bg-white text-slate-700 placeholder-slate-400"
+                />
+              </motion.div>
+            ) : (
+              <motion.button
+                key="search-button"
+                type="button"
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.8, opacity: 0 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                onClick={() => setIsSearchExpanded(true)}
+                className="p-2 hover:bg-slate-100 rounded-xl text-slate-500"
+                title="搜索"
+              >
+                <Search size={16} />
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </form>
+        
+        <button
+          onClick={toggleHiddenFiles}
+          className="p-2 hover:bg-slate-100 rounded-xl text-slate-500"
+          title={showHiddenFiles ? '隐藏隐藏文件' : '显示隐藏文件'}
+        >
+          {showHiddenFiles ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+        <button
+          onClick={handleRefresh}
+          className="p-2 hover:bg-slate-100 rounded-xl text-slate-500"
+          title="刷新"
+        >
+          <RefreshCw size={16} />
+        </button>
       </div>
     </div>
   );

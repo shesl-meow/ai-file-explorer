@@ -90,12 +90,14 @@ export function CreateFolderModal() {
         {() => (
           <>
             <div className="modal-header-fix">
-              <FolderPlus size={20} className="text-[#006FEE]" />
-              新建文件夹
+              <div className="modal-icon-wrapper">
+                <FolderPlus size={40} className="text-blue-500 drop-shadow-sm" />
+              </div>
+              <h2 className="modal-title">新建文件夹</h2>
+              <p className="modal-description">为您的文件夹输入一个名称以保持组织有序。</p>
             </div>
             <div className="modal-body-fix">
               <div className="modal-input-fix">
-                <label>文件夹名称</label>
                 <input
                   type="text"
                   placeholder="未命名文件夹"
@@ -106,9 +108,10 @@ export function CreateFolderModal() {
                   }}
                   onKeyDown={handleKeyDown}
                   autoFocus
+                  className="modal-input-centered"
                 />
                 {error && (
-                  <p className="text-red-500 text-xs mt-1">{error}</p>
+                  <p className="text-red-500 text-xs mt-2 text-center">{error}</p>
                 )}
               </div>
             </div>
@@ -119,6 +122,7 @@ export function CreateFolderModal() {
               >
                 取消
               </button>
+              <div className="modal-btn-divider" />
               <button 
                 className="modal-btn modal-btn-primary"
                 onClick={handleCreate}

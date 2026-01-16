@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useFileStore } from '../../store/useFileStore';
 import { Modal, ModalContent } from '@heroui/react';
-import { Settings, Eye, EyeOff, FileText } from 'lucide-react';
+import { Settings, Eye, EyeOff } from 'lucide-react';
 import { UseMode } from '../../types';
 
 export function AISettingsModal() {
@@ -85,7 +85,7 @@ export function AISettingsModal() {
   const baseUrlPlaceholder = aiSettings?.baseUrl || '例如: https://api.anthropic.com';
   const apiKeyPlaceholder = aiSettings?.apiKey ? '••••••••' : '输入您的 API 密钥';
   const modelNamePlaceholder = aiSettings?.modelName || '例如: claude-sonnet-4-20250514';
-  const behaviorApiTokenPlaceholder = aiSettings?.behaviorApiToken ? '••••••••' : '输入 Behavior API Token';
+  const behaviorApiTokenPlaceholder = aiSettings?.behaviorApiToken ? '••••••••' : '输入 Behavior2Intent API Token';
 
   return (
     <Modal
@@ -105,8 +105,11 @@ export function AISettingsModal() {
         {() => (
           <>
             <div className="modal-header-fix">
-              <Settings size={20} className="text-[#006FEE]" />
-              AI 设置
+              <div className="modal-icon-wrapper">
+                <Settings size={40} className="text-blue-500 drop-shadow-sm" />
+              </div>
+              <h2 className="modal-title">AI 设置</h2>
+              <p className="modal-description">配置 AI API 和模型设置以启用智能功能。</p>
             </div>
             <div className="modal-body-fix space-y-4">
               <div className="modal-input-fix">
@@ -117,7 +120,7 @@ export function AISettingsModal() {
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                 />
-                <p className="text-xs text-gray-400 mt-1">AI API 的基础地址</p>
+                <p className="text-xs text-slate-400 mt-1">AI API 的基础地址</p>
               </div>
 
               <div className="modal-input-fix">
@@ -133,12 +136,12 @@ export function AISettingsModal() {
                   <button
                     type="button"
                     onClick={() => setShowApiKey(!showApiKey)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
                     {showApiKey ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                <p className="text-xs text-gray-400 mt-1">您的 API 密钥将安全保存在本地</p>
+                <p className="text-xs text-slate-400 mt-1">您的 API 密钥将安全保存在本地</p>
               </div>
 
               <div className="modal-input-fix">
@@ -149,11 +152,11 @@ export function AISettingsModal() {
                   value={modelName}
                   onChange={(e) => setModelName(e.target.value)}
                 />
-                <p className="text-xs text-gray-400 mt-1">要使用的模型名称</p>
+                <p className="text-xs text-slate-400 mt-1">要使用的模型名称</p>
               </div>
 
               <div className="modal-input-fix">
-                <label>Behavior API Token {aiSettings?.behaviorApiToken && <span className="text-green-500 text-xs ml-1">已配置</span>}</label>
+                <label>Behavior2Intent API Token {aiSettings?.behaviorApiToken && <span className="text-green-500 text-xs ml-1">已配置</span>}</label>
                 <div className="relative">
                   <input
                     type={showBehaviorToken ? "text" : "password"}
@@ -165,25 +168,25 @@ export function AISettingsModal() {
                   <button
                     type="button"
                     onClick={() => setShowBehaviorToken(!showBehaviorToken)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
                     {showBehaviorToken ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                <p className="text-xs text-gray-400 mt-1">用于 behavior2intent API 的 Bearer Token</p>
+                <p className="text-xs text-slate-400 mt-1">用于 behavior2intent API 的 Bearer Token</p>
               </div>
 
               {/* 使用模式选择 */}
               <div className="modal-input-fix">
                 <label className="flex items-center gap-2">使用模式</label>
-                <div className="flex gap-2 mt-2 bg-gray-50 rounded-lg p-1">
+                <div className="flex gap-2 mt-2 bg-slate-50 rounded-lg p-1 border border-slate-100">
                   <button
                     type="button"
                     onClick={() => setUseMode('inference')}
                     className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
                       useMode === 'inference'
-                        ? 'bg-white text-gray-900 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-900'
+                        ? 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200'
+                        : 'text-slate-600 hover:text-slate-800 hover:bg-white/50'
                     }`}
                   >
                     推理
@@ -193,16 +196,16 @@ export function AISettingsModal() {
                     onClick={() => setUseMode('annotation')}
                     className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
                       useMode === 'annotation'
-                        ? 'bg-white text-gray-900 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-900'
+                        ? 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200'
+                        : 'text-slate-600 hover:text-slate-800 hover:bg-white/50'
                     }`}
                   >
                     标注
                   </button>
                 </div>
-                <p className="text-xs text-gray-400 mt-1">
-                  {useMode === 'inference' 
-                    ? '推理模式: 调用 behavior2intent API 进行意图推理' 
+                <p className="text-xs text-slate-500 mt-2">
+                  {useMode === 'inference'
+                    ? '推理模式: 调用 behavior2intent API 进行意图推理'
                     : '标注模式: 手动标注行为序列对应的意图'}
                 </p>
               </div>
@@ -217,15 +220,15 @@ export function AISettingsModal() {
                     value={annotationCsvPath}
                     onChange={(e) => setAnnotationCsvPath(e.target.value)}
                   />
-                  <p className="text-xs text-gray-400 mt-1">标注完成后数据将追加写入此文件。意图列表将从服务端 API 自动加载。</p>
+                  <p className="text-xs text-slate-400 mt-1">标注完成后数据将追加写入此文件。意图列表将从服务端 API 自动加载。</p>
                 </div>
               )}
 
-              <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3">
-                <p className="font-medium mb-1">提示:</p>
-                <p>这些设置将用于调用 Claude Agent SDK。保存后，新的设置将立即生效。</p>
+              <div className="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border border-slate-100">
+                <p className="font-semibold mb-1.5 text-slate-700">提示</p>
+                <p className="leading-relaxed">这些设置将用于调用 Claude Agent SDK。保存后，新的设置将立即生效。</p>
                 {aiSettings?.baseUrl && (
-                  <p className="mt-1 text-green-600">✓ 当前已有保存的配置</p>
+                  <p className="mt-2 text-green-600 font-medium">✓ 当前已有保存的配置</p>
                 )}
               </div>
             </div>
@@ -236,6 +239,7 @@ export function AISettingsModal() {
               >
                 取消
               </button>
+              <div className="modal-btn-divider" />
               <button 
                 className="modal-btn modal-btn-primary"
                 onClick={handleSave}

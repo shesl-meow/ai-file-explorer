@@ -1,23 +1,31 @@
 /**
  * Behavior2Intent API Test
- * 
+ *
  * 测试 behaviorListToPrompt 函数的网络请求功能
  * 运行: npm run test:behavior2intent
  */
 
-import * as dotenv from 'dotenv';
 import * as path from 'path';
 import { BehaviorRecord } from '../src/shared/types';
 import { behaviorListToPrompt, setAISettingsGetter } from '../src/main/services/behaviorPromptService';
+import {
+  loadEnvFiles,
+  getNodeEnv,
+  getEnvVar,
+  getBuildTimeEnv,
+} from '../src/config/env';
 
 // Load environment variables
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+const projectRoot = path.resolve(__dirname, '..');
+const nodeEnv = getNodeEnv();
+const envVars = loadEnvFiles(projectRoot, nodeEnv);
 
 // ============================================================================
 // Constants
 // ============================================================================
 
-const BEHAVIOR2INTENT_ENDPOINT = 'https://api.haitai-social.com/aigc_api/v7/behavior2intent';
+const buildConfig = getBuildTimeEnv(envVars, require('../package.json').version);
+const BEHAVIOR2INTENT_ENDPOINT = buildConfig.BEHAVIOR_API_ENDPOINT;
 
 // ============================================================================
 // Helpers

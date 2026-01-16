@@ -76,16 +76,16 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
         remarkPlugins={[remarkGfm]}
         components={{
           p: ({ children }) => (
-            <p className="text-xs text-neutral-600 leading-relaxed mb-2 last:mb-0">{children}</p>
+            <p className="ai-card-content mb-2 last:mb-0">{children}</p>
           ),
           h1: ({ children }) => (
-            <h1 className="text-base font-semibold text-neutral-800 mb-2 mt-2">{children}</h1>
+            <h1 className="text-md font-semibold text-slate-700 mb-2 mt-2">{children}</h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-sm font-semibold text-neutral-800 mb-2 mt-2">{children}</h2>
+            <h2 className="text-base font-semibold text-slate-700 mb-2 mt-2">{children}</h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-xs font-semibold text-neutral-800 mb-1 mt-2">{children}</h3>
+            <h3 className="text-sm font-semibold text-slate-700 mb-1 mt-2">{children}</h3>
           ),
           ul: ({ children }) => (
             <ul className="list-disc list-inside mb-2 space-y-1">{children}</ul>
@@ -93,26 +93,26 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
           ol: ({ children }) => (
             <ol className="list-decimal list-inside mb-2 space-y-1">{children}</ol>
           ),
-          li: ({ children }) => <li className="text-xs text-neutral-600">{children}</li>,
+          li: ({ children }) => <li className="text-sm text-slate-600">{children}</li>,
           code: ({ children, className: codeClassName }) => {
             const isInline = !codeClassName;
             return isInline ? (
-              <code className="bg-neutral-100 text-neutral-800 px-1 py-0.5 rounded text-xs font-mono">
+              <code className="bg-slate-100 text-slate-800 px-1 py-0.5 rounded text-xs font-mono">
                 {children}
               </code>
             ) : (
-              <code className="block bg-neutral-100 text-neutral-800 p-2 rounded text-xs font-mono overflow-x-auto mb-2">
+              <code className="block bg-slate-100 text-slate-800 p-2 rounded text-xs font-mono overflow-x-auto mb-2">
                 {children}
               </code>
             );
           },
           pre: ({ children }) => (
-            <pre className="bg-neutral-100 text-neutral-800 p-2 rounded text-xs font-mono overflow-x-auto mb-2">
+            <pre className="bg-slate-100 text-slate-800 p-2 rounded text-xs font-mono overflow-x-auto mb-2">
               {children}
             </pre>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-neutral-300 pl-3 italic text-neutral-500 mb-2">
+            <blockquote className="border-l-4 border-slate-300 pl-3 italic text-slate-500 mb-2">
               {children}
             </blockquote>
           ),
@@ -122,9 +122,9 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
               return (
                 <button
                   onClick={() => handleFileLinkClick(href)}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-neutral-100
-                             hover:bg-neutral-200 rounded text-xs text-neutral-700
-                             border border-neutral-200 transition-colors"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-slate-100
+                             hover:bg-slate-200 rounded text-xs text-slate-700
+                             border border-slate-200 transition-colors"
                 >
                   <FileText size={10} />
                   <span className="truncate max-w-[120px]">{children}</span>
@@ -137,9 +137,9 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
               </a>
             );
           },
-          strong: ({ children }) => <strong className="font-semibold text-neutral-800">{children}</strong>,
+          strong: ({ children }) => <strong className="font-semibold text-slate-700">{children}</strong>,
           em: ({ children }) => <em className="italic">{children}</em>,
-          hr: () => <hr className="my-2 border-neutral-200" />,
+          hr: () => <hr className="my-2 border-slate-200" />,
         }}
       >
         {content}
@@ -160,9 +160,9 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
                   ref={textareaRef}
                   value={editedContent}
                   onChange={(e) => setEditedContent(e.target.value)}
-                  className="w-full p-2 text-xs border border-neutral-300 rounded-lg resize-none
-                             focus:ring-2 focus:ring-primary/30 focus:border-primary
-                             bg-white text-neutral-700 min-h-[80px]"
+                  className="w-full p-2 text-xs border border-slate-200 rounded-lg resize-none
+                             focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
+                             bg-white text-slate-700 min-h-[80px]"
                   placeholder="编辑提示内容..."
                   autoFocus
                 />
@@ -181,14 +181,14 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
                 <div className="flex items-center gap-3">
                   <button
                     onClick={handleSaveEdit}
-                    className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+                    className="ai-card-button text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
                   >
                     <Check size={12} />
                     保存
                   </button>
                   <button
                     onClick={handleCancelEdit}
-                    className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors flex items-center gap-1"
+                    className="ai-card-button text-slate-400 hover:text-slate-600 transition-colors flex items-center gap-1"
                   >
                     <X size={12} />
                     取消
@@ -198,21 +198,21 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
                 <div className="flex items-center gap-3">
                   <button
                     onClick={handleAccept}
-                    className="text-xs text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+                    className="ai-card-button text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
                   >
                     <Play size={12} />
                     运行
                   </button>
                   <button
                     onClick={handleReject}
-                    className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors flex items-center gap-1"
+                    className="ai-card-button text-slate-400 hover:text-slate-600 transition-colors flex items-center gap-1"
                   >
                     <X size={12} />
                     拒绝
                   </button>
                 </div>
               )}
-              <span className="text-xs text-neutral-400">{formatTime(prompt.timestamp)}</span>
+              <span className="ai-card-timestamp">{formatTime(prompt.timestamp)}</span>
             </div>
           </>
         );
@@ -224,13 +224,13 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
               <MarkdownContent content={prompt.content} />
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-primary flex items-center gap-1 shimmer-text">
+              <span className="ai-card-button text-blue-600 flex items-center gap-1 shimmer-text font-medium">
                 <Loader2 size={12} className="animate-spin" />
                 执行中...
               </span>
               <button
                 onClick={handleStop}
-                className="text-xs text-red-400 hover:text-red-600 transition-colors flex items-center gap-1"
+                className="ai-card-button text-red-400 hover:text-red-600 transition-colors flex items-center gap-1"
               >
                 <Square size={12} />
                 停止
@@ -247,18 +247,18 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="text-xs text-neutral-400 flex items-center gap-1">
+                <span className="ai-card-button text-slate-400 flex items-center gap-1">
                   <X size={12} />
                   已拒绝
                 </span>
                 <button
                   onClick={handleDismiss}
-                  className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
+                  className="ai-card-button text-slate-400 hover:text-slate-600 transition-colors"
                 >
                   移除
                 </button>
               </div>
-              <span className="text-xs text-neutral-400">{formatTime(prompt.timestamp)}</span>
+              <span className="ai-card-timestamp">{formatTime(prompt.timestamp)}</span>
             </div>
           </>
         );
@@ -271,18 +271,18 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="text-xs text-green-500 flex items-center gap-1">
+                <span className="ai-card-button text-green-500 flex items-center gap-1 font-medium">
                   <CheckCircle size={12} />
                   已执行
                 </span>
                 <button
                   onClick={handleDismiss}
-                  className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
+                  className="ai-card-button text-slate-400 hover:text-slate-600 transition-colors"
                 >
                   移除
                 </button>
               </div>
-              <span className="text-xs text-neutral-400">{formatTime(prompt.timestamp)}</span>
+              <span className="ai-card-timestamp">{formatTime(prompt.timestamp)}</span>
             </div>
           </>
         );
@@ -291,18 +291,18 @@ export const AIPromptCard = forwardRef<HTMLDivElement, AIPromptCardProps>(({ pro
 
   // Card styles based on status
   const getCardClassName = () => {
-    const baseClass = 'bg-white rounded-xl p-3 shadow-sm border';
+    const baseClass = 'bg-white rounded-2xl p-4 shadow-sm border';
     switch (prompt.status) {
       case 'init':
-        return `${baseClass} border-neutral-200`;
+        return `${baseClass} border-slate-100`;
       case 'executing':
-        return `${baseClass} border-primary/30 bg-primary/5`;
+        return `${baseClass} border-blue-100 bg-blue-50/50`;
       case 'rejected':
-        return `${baseClass} border-neutral-200 bg-neutral-50`;
+        return `${baseClass} border-slate-100 bg-slate-50`;
       case 'executed':
-        return `${baseClass} border-green-200 bg-green-50/30`;
+        return `${baseClass} border-green-100 bg-green-50/30`;
       default:
-        return `${baseClass} border-neutral-200`;
+        return `${baseClass} border-slate-100`;
     }
   };
 

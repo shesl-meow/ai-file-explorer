@@ -90,12 +90,14 @@ export function CreateFileModal() {
         {() => (
           <>
             <div className="modal-header-fix">
-              <FilePlus size={20} className="text-[#006FEE]" />
-              新建文件
+              <div className="modal-icon-wrapper">
+                <FilePlus size={40} className="text-slate-400 drop-shadow-sm" />
+              </div>
+              <h2 className="modal-title">新建文件</h2>
+              <p className="modal-description">为您的文件输入一个名称以保持组织有序。</p>
             </div>
             <div className="modal-body-fix">
               <div className="modal-input-fix">
-                <label>文件名称</label>
                 <input
                   type="text"
                   placeholder="未命名文件.txt"
@@ -106,9 +108,10 @@ export function CreateFileModal() {
                   }}
                   onKeyDown={handleKeyDown}
                   autoFocus
+                  className="modal-input-centered"
                 />
                 {error && (
-                  <p className="text-red-500 text-xs mt-1">{error}</p>
+                  <p className="text-red-500 text-xs mt-2 text-center">{error}</p>
                 )}
               </div>
             </div>
@@ -119,6 +122,7 @@ export function CreateFileModal() {
               >
                 取消
               </button>
+              <div className="modal-btn-divider" />
               <button 
                 className="modal-btn modal-btn-primary"
                 onClick={handleCreate}
