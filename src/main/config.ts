@@ -1,60 +1,29 @@
 /**
- * Main Process Configuration Accessor
+ * Configuration Accessor
  *
  * Provides access to:
- * - Build-time constants (imported from generated/build-config.ts)
- * - Runtime settings (from electron-store, with fallback to build-time defaults)
+ * - Build-time constants (from generated/build-config.ts)
+ * - Runtime settings (from settingsService, with fallback to build-time defaults)
  *
  * Usage:
- *   import { getConfig } from './config';
+ *   import { getConfig, getBuildTimeConfig } from './config';
  *   const config = await getConfig();
- *   const apiKey = await config.getApiKey();      // From electron-store or env
- *   const endpoint = config.BEHAVIOR_API_ENDPOINT; // Build-time constant
+ *   const apiKey = await config.getApiKey();  // From electron-store or default
+ *
+ *   const buildConfig = getBuildTimeConfig(); // Synchronous, build-time only
+ *   if (buildConfig.isDevelopment()) { ... }
  */
 
-import type { EnvironmentConfig, RuntimeSettings } from '../config/env.types';
+import type { EnvironmentConfig } from '../config/env.types';
 import { BUILD_TIME_ENV, isDevelopment, isProduction, isTest } from './generated/build-config';
-
-// Lazy-loaded electron-store instance
-let store: any = null;
-
-async function getStore(): Promise<any> {
-  if (!store) {
-    // Dynamic import for ESM compatibility
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    const importDynamic = new Function('modulePath', 'return import(modulePath)');
-    const StoreModule = await importDynamic('electron-store');
-    const Store = StoreModule.default;
-    store = new Store({
-      name: 'settings',
-      defaults: {
-        aiSettings: {
-          baseUrl: '',
-          apiKey: '',
-          modelName: '',
-          behaviorApiToken: '',
-          useMode: 'inference',
-        },
-      },
-    });
-  }
-  return store;
-}
-
-/**
- * Get runtime settings from electron-store
- */
-async function getRuntimeSettings(): Promise<RuntimeSettings> {
-  const store = await getStore();
-  return store.get('aiSettings') || {};
-}
+import { settingsService } from './services/settingsService';
 
 /**
  * Get the full environment configuration
  * This is the main entry point for accessing configuration.
  */
 export async function getConfig(): Promise<EnvironmentConfig> {
-  const runtimeSettings = await getRuntimeSettings();
+  const runtimeSettings = await settingsService.getAISettings();
 
   return {
     // Build-time constants and defaults
@@ -69,7 +38,7 @@ export async function getConfig(): Promise<EnvironmentConfig> {
     DEFAULT_MODEL_NAME: BUILD_TIME_ENV.DEFAULT_MODEL_NAME,
     DEFAULT_BEHAVIOR_API_TOKEN: BUILD_TIME_ENV.DEFAULT_BEHAVIOR_API_TOKEN,
 
-    // Async getters for runtime settings (check electron-store first, fall back to defaults)
+    // Async getters for runtime settings (check settingsService first, fall back to defaults)
     async getBaseUrl(): Promise<string> {
       return runtimeSettings.baseUrl || BUILD_TIME_ENV.DEFAULT_BASE_URL;
     },
@@ -98,8 +67,8 @@ export async function getConfig(): Promise<EnvironmentConfig> {
 }
 
 /**
- * Synchronous getters for build-time constants
- * Use these when you don't need runtime settings.
+ * Synchronous getters for build-time constants only
+ * Use these when you don't need runtime settings and want synchronous access.
  */
 export function getBuildTimeConfig() {
   return {

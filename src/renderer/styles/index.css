@@ -500,6 +500,34 @@ body > [data-backdrop],
   animation: text-pulse 1.5s ease-in-out infinite;
 }
 
+/* Scan light pulse animation - Left to right beam effect */
+@keyframes scan-light-pulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.scan-light-pulse {
+  background: linear-gradient(
+    90deg,
+    #64748b 0%,
+    #64748b 15%,
+    #cbd5e1 35%,
+    #f1f5f9 50%,
+    #cbd5e1 65%,
+    #64748b 85%,
+    #64748b 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: scan-light-pulse 2.5s ease-in-out infinite;
+}
+
 /* File preview panel */
 .preview-panel {
   @apply bg-white border-l border-slate-200;

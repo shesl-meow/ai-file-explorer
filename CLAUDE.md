@@ -23,7 +23,6 @@ npm run dist:mac         # Package macOS DMG
 npm run test             # Run all tests
 npm run test claude-sdk  # Claude Agent SDK integration tests
 npm run test ai-settings # AI settings persistence tests
-npm run test behavior-queue    # Behavior queue/prompt generation tests
 npm run test behavior2intent   # Behavior2Intent API tests
 npm run test annotation-csv    # Annotation CSV writing tests
 ```
@@ -34,7 +33,7 @@ npm run test annotation-csv    # Annotation CSV writing tests
 - `src/main/` - Electron main process (Node.js)
   - `main.ts` - Window management, IPC handlers, file system operations
   - `preload.ts` - Context bridge exposing IPC API to renderer
-  - `services/behaviorPromptService.ts` - Behavior-to-prompt conversion
+  - `services/intentInferenceService.ts` - Intent inference from behaviors
 - `src/renderer/` - React frontend (Chromium)
   - `store/useFileStore.ts` - Zustand state management (single source of truth)
   - `components/` - React components (views, modals, panels)
@@ -52,7 +51,7 @@ npm run test annotation-csv    # Annotation CSV writing tests
 
 **IPC Communication:**
 - File operations: `read-directory`, `create-directory`, `delete-item`, `move-to-trash`, etc.
-- AI/Behavior: `record-global-behavior`, `push-behaviors`, `invoke-claude-agent`
+- AI/Behavior: `record-global-behavior`, `invoke-claude-agent`
 - Settings: `save-ai-settings`, `get-ai-settings`
 - Events from main to renderer: `global-behaviors-updated`, `behavior-prompt-updated`, `files-changed`
 

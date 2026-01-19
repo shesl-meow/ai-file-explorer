@@ -1,13 +1,13 @@
 /**
  * Behavior2Intent API Test
  *
- * 测试 behaviorListToPrompt 函数的网络请求功能
+ * 测试 inferIntentFromBehaviors 函数的网络请求功能
  * 运行: npm run test:behavior2intent
  */
 
 import * as path from 'path';
 import { BehaviorRecord } from '../src/shared/types';
-import { behaviorListToPrompt, setAISettingsGetter } from '../src/main/services/behaviorPromptService';
+import { inferIntentFromBehaviors, setSettingsProvider } from '../src/main/services/intentInferenceService';
 import {
   loadEnvFiles,
   getNodeEnv,
@@ -43,7 +43,7 @@ function createMockBehavior(label: string): BehaviorRecord {
 // ============================================================================
 // Mock fetch for testing
 // ============================================================================
-// ... (rest of the file remains similar but using the imported behaviorListToPrompt)
+// ... (rest of the file remains similar but using the imported inferIntentFromBehaviors)
 
 
 type FetchFn = typeof globalThis.fetch;
@@ -110,12 +110,12 @@ async function testMockSuccessfulRequest(): Promise<boolean> {
     globalThis.fetch = createMockFetch(mockResponse);
     
     const token = 'test-token-123';
-    setAISettingsGetter(async () => ({
+    setSettingsProvider(async () => ({
       baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
     const behaviors = [createMockBehavior('A'), createMockBehavior('B')];
-    const result = await behaviorListToPrompt(behaviors);
+    const result = await inferIntentFromBehaviors(behaviors);
     
     if (result === mockIntent) {
       console.log(`  ✅ Intent received: "${result}"`);
@@ -148,14 +148,14 @@ async function testMockApiError(): Promise<boolean> {
     globalThis.fetch = createMockFetch('Unauthorized', 401);
     
     const token = 'invalid-token';
-    setAISettingsGetter(async () => ({
+    setSettingsProvider(async () => ({
       baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
     const behaviors = [createMockBehavior('A')];
     
     try {
-      await behaviorListToPrompt(behaviors);
+      await inferIntentFromBehaviors(behaviors);
       console.log('  ❌ Expected error to be thrown');
       console.log('  ❌ Test 2 FAILED\n');
       return false;
@@ -181,11 +181,11 @@ async function testMockApiError(): Promise<boolean> {
 async function testNoToken(): Promise<boolean> {
   console.log('🧪 Test 3: No Token - Placeholder Response');
   console.log('  预期: 没有 token 时返回 placeholder\n');
-  
-  setAISettingsGetter(async () => null);
+
+  setSettingsProvider(async () => null);
 
   const behaviors = [createMockBehavior('A')];
-  const result = await behaviorListToPrompt(behaviors);
+  const result = await inferIntentFromBehaviors(behaviors);
   
   if (result.includes('placeholder')) {
     console.log(`  ✅ Placeholder returned: "${result}"`);
@@ -243,11 +243,11 @@ async function testRequestFormat(): Promise<boolean> {
     
     const behaviors = [createMockBehavior('test')];
     const token = 'my-secret-token';
-    setAISettingsGetter(async () => ({
+    setSettingsProvider(async () => ({
       baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
-    await behaviorListToPrompt(behaviors);
+    await inferIntentFromBehaviors(behaviors);
     
     if (!capturedRequest) {
       console.log('  ❌ No request captured');
@@ -298,7 +298,7 @@ async function testRealNetworkRequest(): Promise<boolean> {
   console.log('  预期: 真实网络请求成功返回响应\n');
   
   try {
-    setAISettingsGetter(async () => ({
+    setSettingsProvider(async () => ({
       baseUrl: '', apiKey: '', modelName: '', behaviorApiToken: token, useMode: 'inference'
     }));
 
@@ -307,7 +307,7 @@ async function testRealNetworkRequest(): Promise<boolean> {
       createMockBehavior('Downloads'),
     ];
     
-    const result = await behaviorListToPrompt(behaviors);
+    const result = await inferIntentFromBehaviors(behaviors);
     
     console.log(`  ✅ Real API response: "${result.substring(0, 100)}..."`);
     console.log('  ✅ Test 5 PASSED\n');

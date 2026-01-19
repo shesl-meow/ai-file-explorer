@@ -8,14 +8,13 @@ import { AIPanel } from './components/AIPanel';
 import { ConnectModal } from './components/modals/ConnectModal';
 import { CreateFolderModal } from './components/modals/CreateFolderModal';
 import { CreateFileModal } from './components/modals/CreateFileModal';
-import { ViewMode, NetworkConnection } from './types';
+import { NetworkConnection } from './types';
 
 export default function App() {
   const {
     tabs,
     addTab,
     navigateTo,
-    setViewMode,
     navigateBack,
     navigateForward,
     setShowConnectModal,
@@ -29,6 +28,12 @@ export default function App() {
 
   // Set up IPC listeners
   useEffect(() => {
+    // Check if electronAPI is available
+    if (!window.electronAPI) {
+      console.error('electronAPI is not available. Running in non-Electron environment?');
+      return;
+    }
+
     // App initialization listener (receives data from main process on page load)
     const unsubAppInit = window.electronAPI.onAppInit(({ homeDir, networkConnections }) => {
       const initialTab = {
@@ -61,10 +66,6 @@ export default function App() {
 
     const unsubConnectServer = window.electronAPI.onConnectServer(() => {
       setShowConnectModal(true);
-    });
-
-    const unsubSetView = window.electronAPI.onSetView((view: string) => {
-      setViewMode(view as ViewMode);
     });
 
     const unsubNavigateBack = window.electronAPI.onNavigateBack(() => {
@@ -105,7 +106,6 @@ export default function App() {
       unsubCreateFolder();
       unsubCreateFile();
       unsubConnectServer();
-      unsubSetView();
       unsubNavigateBack();
       unsubNavigateForward();
       unsubNavigateTo();

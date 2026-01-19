@@ -9,11 +9,9 @@
  *   npm run test                    # 运行所有测试
  *   npm run test claude-sdk        # 运行 claude-agent-sdk.test.ts
  *   npm run test ai-settings       # 运行 ai-settings-persistence.test.ts
- *   npm run test behavior-queue    # 运行 behavior-queue.test.ts
  *   npm run test behavior2intent   # 运行 behavior2intent-api.test.ts
  *   npm run test annotation-csv    # 运行 annotation-csv.test.ts
  *   npm run test clear-behaviors   # 运行 clear-behaviors.test.ts
- *   npm run test record-behavior-trigger  # 运行 record-behavior-trigger.test.ts
  *
  * 直接运行:
  *   npx tsx test/runner.ts claude-sdk
@@ -36,14 +34,15 @@ Object.assign(process.env, envVars);
 const testFiles: Record<string, string> = {
   'claude-sdk': 'claude-agent-sdk.test.ts',
   'ai-settings': 'ai-settings-persistence.test.ts',
-  'behavior-queue': 'behavior-queue.test.ts',
   'behavior2intent': 'behavior2intent-api.test.ts',
   'annotation-csv': 'annotation-csv.test.ts',
   'clear-behaviors': 'clear-behaviors.test.ts',
-  'record-behavior-trigger': 'record-behavior-trigger.test.ts',
   'unified-task-queue': 'unified-task-queue.test.ts',
   'streaming-execution': 'streaming-execution.test.ts',
   'markdown-link': 'markdown-link-navigation.test.ts',
+  'settings-service': 'settings-service.test.ts',
+  'app-context': 'app-context.test.ts',
+  'ipc-handlers': 'ipc-handlers.test.ts',
 };
 
 function getAllTestNames(): string[] {

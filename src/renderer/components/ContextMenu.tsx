@@ -12,6 +12,8 @@ import {
   FolderPlus,
   FilePlus,
   RefreshCw,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 interface ContextMenuState {
@@ -92,7 +94,9 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
     setFiles,
     navigateTo,
     setShowCreateFolderModal,
-    setShowCreateFileModal
+    setShowCreateFileModal,
+    showHiddenFiles,
+    toggleHiddenFiles,
   } = useFileStore();
 
   // Adjust position to stay within viewport
@@ -208,6 +212,11 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
     onClose();
   };
 
+  const handleToggleHiddenFiles = () => {
+    toggleHiddenFiles();
+    onClose();
+  };
+
   // Blank area context menu
   if (isBlankArea) {
     return (
@@ -237,6 +246,14 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
           label="刷新"
           shortcut="⌘R"
           onClick={handleRefresh}
+        />
+
+        <div className="border-t border-black/10 my-1" />
+
+        <MenuItem
+          icon={showHiddenFiles ? <EyeOff size={14} /> : <Eye size={14} />}
+          label={showHiddenFiles ? '隐藏隐藏文件' : '显示隐藏文件'}
+          onClick={handleToggleHiddenFiles}
         />
 
         {clipboard && (

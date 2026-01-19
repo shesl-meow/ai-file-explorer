@@ -2,9 +2,6 @@ import { useFileStore } from '../store/useFileStore';
 import {
   ChevronLeft,
   ChevronRight,
-  Eye,
-  EyeOff,
-  RefreshCw,
   Search
 } from 'lucide-react';
 import { Breadcrumb } from './Breadcrumb';
@@ -14,19 +11,10 @@ import { AIPrompt } from '../types';
 
 export function Toolbar() {
   const {
-    viewMode,
-    setViewMode,
     navigateBack,
     navigateForward,
     canNavigateBack,
     canNavigateForward,
-    showHiddenFiles,
-    toggleHiddenFiles,
-    setShowCreateFolderModal,
-    setShowCreateFileModal,
-    currentPath,
-    setFiles,
-    setLoading,
     addAIPrompt,
     queuePromptExecution,
     setFocusPromptId,
@@ -35,15 +23,6 @@ export function Toolbar() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 
-  const handleRefresh = async () => {
-    if (!currentPath) return;
-    setLoading(true);
-    const result = await window.electronAPI.readDirectory(currentPath);
-    if (result.success && result.data) {
-      setFiles(result.data);
-    }
-    setLoading(false);
-  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,21 +141,6 @@ export function Toolbar() {
             )}
           </AnimatePresence>
         </form>
-        
-        <button
-          onClick={toggleHiddenFiles}
-          className="p-2 hover:bg-slate-100 rounded-xl text-slate-500"
-          title={showHiddenFiles ? '隐藏隐藏文件' : '显示隐藏文件'}
-        >
-          {showHiddenFiles ? <EyeOff size={16} /> : <Eye size={16} />}
-        </button>
-        <button
-          onClick={handleRefresh}
-          className="p-2 hover:bg-slate-100 rounded-xl text-slate-500"
-          title="刷新"
-        >
-          <RefreshCw size={16} />
-        </button>
       </div>
     </div>
   );

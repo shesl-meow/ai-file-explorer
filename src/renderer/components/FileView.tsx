@@ -1,14 +1,11 @@
 import { useEffect } from 'react';
 import { useFileStore } from '../store/useFileStore';
-import { IconView } from './views/IconView';
-import { ListView } from './views/ListView';
-import { ColumnView } from './views/ColumnView';
+import { ListView } from './ListView';
 import { FolderOpen } from 'lucide-react';
 
 export function FileView() {
   const {
     currentPath,
-    viewMode,
     files,
     setFiles,
     loading,
@@ -109,15 +106,6 @@ export function FileView() {
     );
   }
 
-  switch (viewMode) {
-    case 'icons':
-      return <IconView files={processedFiles} />;
-    case 'list':
-      return <ListView files={processedFiles} />;
-    case 'columns':
-      return <ColumnView files={processedFiles} />;
-    default:
-      return <ListView files={processedFiles} />;
-  }
+  return <ListView files={processedFiles} />;
 }
 

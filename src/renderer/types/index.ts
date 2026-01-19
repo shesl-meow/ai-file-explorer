@@ -15,9 +15,6 @@ export type {
   ExecutionStep
 } from '../../shared/types';
 
-// View mode
-export type ViewMode = 'icons' | 'list' | 'columns';
-
 // Tab interface
 export interface Tab {
   id: string;

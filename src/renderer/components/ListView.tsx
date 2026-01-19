@@ -1,9 +1,9 @@
-import { FileItem } from '../../types';
-import { FileIcon } from '../FileIcon';
-import { FilePreviewPanel } from '../FilePreviewPanel';
-import { useFileStore } from '../../store/useFileStore';
-import { useContextMenu } from '../ContextMenu';
-import { formatFileSize, formatDate } from '../../utils/format';
+import { FileItem } from '../types';
+import { FileIcon } from './FileIcon';
+import { FilePreviewPanel } from './FilePreviewPanel';
+import { useFileStore } from '../store/useFileStore';
+import { useContextMenu } from './ContextMenu';
+import { formatFileSize, formatDate } from '../utils/format';
 import { useEffect } from 'react';
 
 interface ListViewProps {
@@ -40,14 +40,14 @@ export function ListView({ files }: ListViewProps) {
   const handleClick = async (e: React.MouseEvent, file: FileItem) => {
     const isMultiSelect = e.metaKey || e.ctrlKey;
     const isCurrentlySelected = isSelected(file);
-    
+
     // If file is already selected and not multi-select mode, deselect it
     if (isCurrentlySelected && !isMultiSelect && selectedFiles.length === 1) {
       setSelectedFiles([]);
       setPreviewFile(null);
       return;
     }
-    
+
     toggleFileSelection(file, isMultiSelect);
 
     // Set preview file (only for non-directories)

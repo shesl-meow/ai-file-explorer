@@ -199,6 +199,7 @@ export function AIPanel() {
     loadIntentsFromApi,
     focusPromptId,
     setFocusPromptId,
+    isInferenceProcessing,
   } = useFileStore();
 
   const [submitting, setSubmitting] = useState(false);
@@ -215,9 +216,6 @@ export function AIPanel() {
   const startWidthRef = useRef<number>(0);
 
   const isAnnotationMode = aiSettings?.useMode === 'annotation';
-
-  // Check if any prompt is currently executing
-  const hasExecutingPrompt = aiPrompts.some(p => p.status === 'executing');
 
   // Load AI settings on mount
   useEffect(() => {
@@ -521,14 +519,12 @@ export function AIPanel() {
       {/* Header */}
       <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between bg-white">
         <div className="flex items-center gap-2">
-          <div className={`bg-blue-600 p-1.5 rounded-lg shadow-lg shadow-blue-200 ${!isAnnotationMode && hasExecutingPrompt ? 'text-pulse' : ''}`}>
-            {isAnnotationMode ? (
-              <Tag size={14} className="text-white" />
-            ) : (
-              <Sparkles size={14} className="text-white" />
-            )}
-          </div>
-          <span className={`ai-panel-title ${!isAnnotationMode && hasExecutingPrompt ? 'text-pulse' : ''}`}>
+          {isAnnotationMode ? (
+            <Tag size={14} className="text-blue-600" />
+          ) : (
+            <Sparkles size={14} className="text-blue-600" />
+          )}
+          <span className={`ai-panel-title ${!isAnnotationMode && isInferenceProcessing ? 'scan-light-pulse' : ''}`}>
             {isAnnotationMode ? '数据标注' : 'AI Copilot'}
           </span>
 

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { FileItem, Tab, ViewMode, BehaviorRecord, BehaviorCommand, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent, ExecutionStep } from '../types';
+import { FileItem, Tab, BehaviorRecord, BehaviorCommand, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent, ExecutionStep } from '../types';
 
 
 interface FileStore {
@@ -13,7 +13,6 @@ interface FileStore {
   windowId: number | null;
   
   // View settings
-  viewMode: ViewMode;
   showHiddenFiles: boolean;
   sortConfig: SortConfig;
   
@@ -29,6 +28,7 @@ interface FileStore {
   behaviors: BehaviorRecord[];
   aiPrompts: AIPrompt[];
   focusPromptId: string | null;  // ID of prompt to focus on in AIPanel
+  isInferenceProcessing: boolean;  // Whether an inference task is being processed
 
   // Network connections
   networkConnections: NetworkConnection[];
@@ -58,8 +58,7 @@ interface FileStore {
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   setWindowId: (id: number) => void;
-  
-  setViewMode: (mode: ViewMode) => void;
+
   toggleHiddenFiles: () => void;
   setSortConfig: (config: SortConfig) => void;
   
@@ -82,6 +81,7 @@ interface FileStore {
   addAIPromptExecutionStep: (promptId: string, step: ExecutionStep) => void;
   queuePromptExecution: (promptId: string, editedContent?: string) => Promise<void>;
   setFocusPromptId: (promptId: string | null) => void;  // Set prompt to focus on in AIPanel
+  setInferenceProcessing: (processing: boolean) => void;  // Set inference processing state
 
   // Network connections
   setNetworkConnections: (connections: NetworkConnection[]) => void;
@@ -121,8 +121,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
   loading: false,
   error: null,
   windowId: null,
-  
-  viewMode: 'list',
+
   showHiddenFiles: false,
   sortConfig: { field: 'name', direction: 'asc' },
   
@@ -135,6 +134,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
   behaviors: [],
   aiPrompts: [],
   focusPromptId: null,
+  isInferenceProcessing: false,
 
   networkConnections: [],
   
@@ -183,8 +183,7 @@ export const useFileStore = create<FileStore>((set, get) => ({
   setLoading: (loading) => set({ loading }),
   setError: (error) => set({ error }),
   setWindowId: (id) => set({ windowId: id }),
-  
-  setViewMode: (mode) => set({ viewMode: mode }),
+
   toggleHiddenFiles: () => set((state) => ({ showHiddenFiles: !state.showHiddenFiles })),
   setSortConfig: (config) => set({ sortConfig: config }),
   
@@ -272,6 +271,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
       timestamp: Date.now(),
     };
 
+    // Set inference processing flag
+    set({ isInferenceProcessing: true });
+
     // Record to global behavior tracking (shared across windows)
     await window.electronAPI.recordGlobalBehavior(newBehavior);
   },
@@ -338,6 +340,8 @@ export const useFileStore = create<FileStore>((set, get) => ({
   },
 
   setFocusPromptId: (promptId) => set({ focusPromptId: promptId }),
+
+  setInferenceProcessing: (processing) => set({ isInferenceProcessing: processing }),
 
   // Network connections
   setNetworkConnections: (connections) => set({ networkConnections: connections }),
@@ -488,8 +492,9 @@ export const useFileStore = create<FileStore>((set, get) => ({
 
 // Listen for behavior prompt updates from the main process
 window.electronAPI.onBehaviorPromptUpdated(({ prompt }) => {
-  const { addAIPrompt } = useFileStore.getState();
+  const { addAIPrompt, setInferenceProcessing } = useFileStore.getState();
   addAIPrompt(prompt);
+  setInferenceProcessing(false);  // Inference completed
   // Note: behaviors are now synced from main process via global-behaviors-updated
 });
 
