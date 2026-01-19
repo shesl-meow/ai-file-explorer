@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { FileItem, Tab, BehaviorRecord, BehaviorCommand, AIPrompt, AIPromptStatus, SortConfig, NetworkConnection, AISettings, IntentAnnotation, AnnotationData, Intent, ExecutionStep } from '../types';
+import { FileItem, Tab, BehaviorRecord, BehaviorCommand, AIPrompt, AIPromptStatus, SortConfig, AISettings, IntentAnnotation, AnnotationData, Intent, ExecutionStep } from '../types';
 
 
 interface FileStore {
@@ -30,9 +30,6 @@ interface FileStore {
   focusPromptId: string | null;  // ID of prompt to focus on in AIPanel
   isInferenceProcessing: boolean;  // Whether an inference task is being processed
 
-  // Network connections
-  networkConnections: NetworkConnection[];
-  
   // AI Settings
   aiSettings: AISettings | null;
   showAISettingsModal: boolean;
@@ -43,7 +40,6 @@ interface FileStore {
   annotationLoading: boolean;  // 标注加载状态
   
   // Modals
-  showConnectModal: boolean;
   showCreateFolderModal: boolean;
   showCreateFileModal: boolean;
   showBehaviorTrackingModal: boolean;
@@ -83,12 +79,6 @@ interface FileStore {
   setFocusPromptId: (promptId: string | null) => void;  // Set prompt to focus on in AIPanel
   setInferenceProcessing: (processing: boolean) => void;  // Set inference processing state
 
-  // Network connections
-  setNetworkConnections: (connections: NetworkConnection[]) => void;
-  addNetworkConnection: (connection: NetworkConnection) => Promise<void>;
-  removeNetworkConnection: (connectionId: string) => Promise<void>;
-  
-  setShowConnectModal: (show: boolean) => void;
   setShowCreateFolderModal: (show: boolean) => void;
   setShowCreateFileModal: (show: boolean) => void;
   setShowBehaviorTrackingModal: (show: boolean) => void;
@@ -136,16 +126,13 @@ export const useFileStore = create<FileStore>((set, get) => ({
   focusPromptId: null,
   isInferenceProcessing: false,
 
-  networkConnections: [],
-  
   aiSettings: null,
   showAISettingsModal: false,
-  
+
   intentsList: [],
   intentAnnotations: [],
   annotationLoading: false,
-  
-  showConnectModal: false,
+
   showCreateFolderModal: false,
   showCreateFileModal: false,
   showBehaviorTrackingModal: false,
@@ -343,18 +330,6 @@ export const useFileStore = create<FileStore>((set, get) => ({
 
   setInferenceProcessing: (processing) => set({ isInferenceProcessing: processing }),
 
-  // Network connections
-  setNetworkConnections: (connections) => set({ networkConnections: connections }),
-  
-  addNetworkConnection: async (connection) => {
-    await window.electronAPI.saveNetworkConnection(connection);
-  },
-  
-  removeNetworkConnection: async (connectionId) => {
-    await window.electronAPI.removeNetworkConnection(connectionId);
-  },
-  
-  setShowConnectModal: (show) => set({ showConnectModal: show }),
   setShowCreateFolderModal: (show) => set({ showCreateFolderModal: show }),
   setShowCreateFileModal: (show) => set({ showCreateFileModal: show }),
   setShowBehaviorTrackingModal: (show) => set({ showBehaviorTrackingModal: show }),

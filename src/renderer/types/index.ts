@@ -1,7 +1,6 @@
 // Re-export shared types
 export type {
   AISettings,
-  NetworkConnection,
   BehaviorRecord,
   BehaviorCommand,
   FileItem,

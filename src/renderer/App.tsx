@@ -5,10 +5,8 @@ import { TabBar } from './components/TabBar';
 import { Toolbar } from './components/Toolbar';
 import { FileView } from './components/FileView';
 import { AIPanel } from './components/AIPanel';
-import { ConnectModal } from './components/modals/ConnectModal';
 import { CreateFolderModal } from './components/modals/CreateFolderModal';
 import { CreateFileModal } from './components/modals/CreateFileModal';
-import { NetworkConnection } from './types';
 
 export default function App() {
   const {
@@ -17,10 +15,8 @@ export default function App() {
     navigateTo,
     navigateBack,
     navigateForward,
-    setShowConnectModal,
     setShowCreateFolderModal,
     setShowCreateFileModal,
-    setNetworkConnections,
     setWindowId,
     currentPath,
     refreshCurrentDirectory,
@@ -35,7 +31,7 @@ export default function App() {
     }
 
     // App initialization listener (receives data from main process on page load)
-    const unsubAppInit = window.electronAPI.onAppInit(({ homeDir, networkConnections }) => {
+    const unsubAppInit = window.electronAPI.onAppInit(({ homeDir }) => {
       const initialTab = {
         id: `tab-${Date.now()}`,
         path: homeDir,
@@ -43,7 +39,6 @@ export default function App() {
       };
       addTab(initialTab);
       navigateTo(homeDir);
-      setNetworkConnections(networkConnections);
     });
 
     const unsubNewTab = window.electronAPI.onNewTab(async () => {
@@ -62,10 +57,6 @@ export default function App() {
 
     const unsubCreateFile = window.electronAPI.onCreateFile(() => {
       setShowCreateFileModal(true);
-    });
-
-    const unsubConnectServer = window.electronAPI.onConnectServer(() => {
-      setShowConnectModal(true);
     });
 
     const unsubNavigateBack = window.electronAPI.onNavigateBack(() => {
@@ -87,11 +78,6 @@ export default function App() {
 
     // Note: Global behaviors are now handled in useFileStore.ts
 
-    // Network connections listener
-    const unsubNetworkConnections = window.electronAPI.onNetworkConnectionsUpdated((connections: NetworkConnection[]) => {
-      setNetworkConnections(connections);
-    });
-
     // Files changed listener (for cross-window updates)
     const unsubFilesChanged = window.electronAPI.onFilesChanged((changedPath: string) => {
       // Refresh if the changed path is the current directory or its parent
@@ -105,12 +91,10 @@ export default function App() {
       unsubNewTab();
       unsubCreateFolder();
       unsubCreateFile();
-      unsubConnectServer();
       unsubNavigateBack();
       unsubNavigateForward();
       unsubNavigateTo();
       unsubWindowId();
-      unsubNetworkConnections();
       unsubFilesChanged();
     };
   }, [currentPath]);
@@ -152,7 +136,6 @@ export default function App() {
       </div>
       
       {/* Modals */}
-      <ConnectModal />
       <CreateFolderModal />
       <CreateFileModal />
     </div>

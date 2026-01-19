@@ -5,12 +5,11 @@
  * Provides a single source of truth for:
  * - Application windows
  * - Global behavior tracking
- * - Network connections
  * - Service instances
  */
 
 import { BrowserWindow } from 'electron';
-import type { BehaviorRecord, NetworkConnection } from '../../shared/types';
+import type { BehaviorRecord } from '../../shared/types';
 import { settingsService } from './settingsService';
 import { claudeAgentService } from './claudeAgentService';
 
@@ -18,7 +17,6 @@ class AppContext {
   // Global state
   private windows: BrowserWindow[] = [];
   private globalBehaviors: BehaviorRecord[] = [];
-  private savedConnections: NetworkConnection[] = [];
 
   // Constants
   private readonly BEHAVIOR_WINDOW_SIZE = 10;
@@ -89,45 +87,16 @@ class AppContext {
   }
 
   // ============================================================================
-  // Network Connection Management
-  // ============================================================================
-
-  saveConnection(connection: NetworkConnection): void {
-    const existingIndex = this.savedConnections.findIndex(c => c.id === connection.id);
-    if (existingIndex >= 0) {
-      this.savedConnections[existingIndex] = connection;
-    } else {
-      this.savedConnections.push(connection);
-    }
-  }
-
-  removeConnection(connectionId: string): boolean {
-    const initialLength = this.savedConnections.length;
-    this.savedConnections = this.savedConnections.filter(c => c.id !== connectionId);
-    return this.savedConnections.length < initialLength;
-  }
-
-  getConnections(): NetworkConnection[] {
-    return this.savedConnections;
-  }
-
-  getConnectionCount(): number {
-    return this.savedConnections.length;
-  }
-
-  // ============================================================================
   // State Summary
   // ============================================================================
 
   getStatus(): {
     windows: number;
     behaviors: number;
-    connections: number;
   } {
     return {
       windows: this.getWindowCount(),
       behaviors: this.getBehaviorCount(),
-      connections: this.getConnectionCount(),
     };
   }
 }

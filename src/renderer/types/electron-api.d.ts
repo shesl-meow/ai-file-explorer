@@ -8,7 +8,6 @@
 import type {
   ElectronAPI,
   BehaviorRecord,
-  NetworkConnection,
   AISettings,
   AnnotationData,
   AIPrompt,

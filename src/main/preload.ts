@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
-import type { ElectronAPI, BehaviorRecord, NetworkConnection, AISettings, AnnotationData, AIPrompt, ExecutionStep } from '../shared/types';
+import type { ElectronAPI, BehaviorRecord, AISettings, AnnotationData, AIPrompt, ExecutionStep } from '../shared/types';
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
@@ -37,12 +37,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   recordGlobalBehavior: (behavior: BehaviorRecord) => ipcRenderer.invoke('record-global-behavior', behavior),
   clearGlobalBehaviors: () => ipcRenderer.invoke('clear-global-behaviors'),
   removeGlobalBehavior: (index: number) => ipcRenderer.invoke('remove-global-behavior', index),
-  
-  // Network connections
-  saveNetworkConnection: (connection: NetworkConnection) => ipcRenderer.invoke('save-network-connection', connection),
-  removeNetworkConnection: (connectionId: string) => ipcRenderer.invoke('remove-network-connection', connectionId),
-  getNetworkConnections: () => ipcRenderer.invoke('get-network-connections'),
-  
+
   // Cross-window communication
   notifyFileChange: (changedPath: string) => ipcRenderer.invoke('notify-file-change', changedPath),
 
@@ -103,16 +98,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('create-file', handler);
     return () => ipcRenderer.removeListener('create-file', handler);
   },
-  onConnectServer: (callback: () => void) => {
-    const handler = () => callback();
-    ipcRenderer.on('connect-server', handler);
-    return () => ipcRenderer.removeListener('connect-server', handler);
-  },
-  onSetView: (callback: (view: string) => void) => {
-    const handler = (_: IpcRendererEvent, view: string) => callback(view);
-    ipcRenderer.on('set-view', handler);
-    return () => ipcRenderer.removeListener('set-view', handler);
-  },
   onNavigateBack: (callback: () => void) => {
     const handler = () => callback();
     ipcRenderer.on('navigate-back', handler);
@@ -133,8 +118,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('window-id', handler);
     return () => ipcRenderer.removeListener('window-id', handler);
   },
-  onAppInit: (callback: (data: { homeDir: string; networkConnections: NetworkConnection[] }) => void) => {
-    const handler = (_: IpcRendererEvent, data: { homeDir: string; networkConnections: NetworkConnection[] }) => callback(data);
+  onAppInit: (callback: (data: { homeDir: string }) => void) => {
+    const handler = (_: IpcRendererEvent, data: { homeDir: string }) => callback(data);
     ipcRenderer.on('app-init', handler);
     return () => ipcRenderer.removeListener('app-init', handler);
   },
@@ -142,11 +127,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     const handler = (_: IpcRendererEvent, behaviors: BehaviorRecord[]) => callback(behaviors);
     ipcRenderer.on('global-behaviors-updated', handler);
     return () => ipcRenderer.removeListener('global-behaviors-updated', handler);
-  },
-  onNetworkConnectionsUpdated: (callback: (connections: NetworkConnection[]) => void) => {
-    const handler = (_: IpcRendererEvent, connections: NetworkConnection[]) => callback(connections);
-    ipcRenderer.on('network-connections-updated', handler);
-    return () => ipcRenderer.removeListener('network-connections-updated', handler);
   },
   onFilesChanged: (callback: (changedPath: string) => void) => {
     const handler = (_: IpcRendererEvent, changedPath: string) => callback(changedPath);

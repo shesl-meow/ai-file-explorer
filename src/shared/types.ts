@@ -48,16 +48,6 @@ export interface IntentAnnotation {
   label: number | null;  // null = 未标注, 1 = 正例, 0 = 负例
 }
 
-// Network connection (saved)
-export interface NetworkConnection {
-  id: string;
-  name: string;
-  protocol: string;
-  host: string;
-  port: string;
-  path: string;
-}
-
 // ============================================================================
 // Behavior2Intent API Types (matching Python schemas.py)
 // ============================================================================
@@ -220,12 +210,7 @@ export interface ElectronAPI {
   recordGlobalBehavior: (behavior: BehaviorRecord) => Promise<{ success: boolean }>;
   clearGlobalBehaviors: () => Promise<{ success: boolean }>;
   removeGlobalBehavior: (index: number) => Promise<{ success: boolean; error?: string }>;
-  
-  // Network connections
-  saveNetworkConnection: (connection: NetworkConnection) => Promise<{ success: boolean }>;
-  removeNetworkConnection: (connectionId: string) => Promise<{ success: boolean }>;
-  getNetworkConnections: () => Promise<NetworkConnection[]>;
-  
+
   // Cross-window communication
   notifyFileChange: (changedPath: string) => Promise<{ success: boolean }>;
 
@@ -268,15 +253,12 @@ export interface ElectronAPI {
   onNewTab: (callback: () => void) => () => void;
   onCreateFolder: (callback: () => void) => () => void;
   onCreateFile: (callback: () => void) => () => void;
-  onConnectServer: (callback: () => void) => () => void;
-  onSetView: (callback: (view: string) => void) => () => void;
   onNavigateBack: (callback: () => void) => () => void;
   onNavigateForward: (callback: () => void) => () => void;
   onNavigateTo: (callback: (path: string) => void) => () => void;
   onWindowId: (callback: (id: number) => void) => () => void;
-  onAppInit: (callback: (data: { homeDir: string; networkConnections: NetworkConnection[] }) => void) => () => void;
+  onAppInit: (callback: (data: { homeDir: string }) => void) => () => void;
   onGlobalBehaviorsUpdated: (callback: (behaviors: BehaviorRecord[]) => void) => () => void;
-  onNetworkConnectionsUpdated: (callback: (connections: NetworkConnection[]) => void) => () => void;
   onFilesChanged: (callback: (changedPath: string) => void) => () => void;
 }
 

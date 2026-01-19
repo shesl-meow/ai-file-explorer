@@ -11,7 +11,6 @@ import { BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as os from 'os';
 import { getBuildTimeConfig } from '../config';
-import { getSavedConnections } from '../ipc';
 import { getGlobalBehaviors } from '../ipc';
 
 // Keep a global reference of windows
@@ -53,10 +52,9 @@ export function createWindow(): BrowserWindow {
   // Send window ID and initialization data to renderer
   win.webContents.on('did-finish-load', () => {
     win.webContents.send('window-id', win.id);
-    // Send initialization data (homeDir and networkConnections)
+    // Send initialization data
     win.webContents.send('app-init', {
       homeDir: os.homedir(),
-      networkConnections: getSavedConnections(),
     });
     // Send initial behaviors state
     win.webContents.send('global-behaviors-updated', getGlobalBehaviors());

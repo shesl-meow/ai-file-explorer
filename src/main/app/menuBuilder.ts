@@ -69,17 +69,6 @@ export function createMenu(): void {
           },
         },
         { type: 'separator' },
-        {
-          label: '连接服务器...',
-          accelerator: 'CmdOrCtrl+K',
-          click: () => {
-            const focusedWindow = BrowserWindow.getFocusedWindow();
-            if (focusedWindow) {
-              focusedWindow.webContents.send('connect-server');
-            }
-          },
-        },
-        { type: 'separator' },
         { role: 'close' },
       ],
     },

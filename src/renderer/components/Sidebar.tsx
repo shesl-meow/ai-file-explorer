@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useFileStore } from '../store/useFileStore';
-import { 
-  Home, 
-  Monitor, 
-  Download, 
-  FileText, 
-  Image, 
-  Music, 
-  Film, 
+import {
+  Home,
+  Monitor,
+  Download,
+  FileText,
+  Image,
+  Music,
+  Film,
   HardDrive,
   ChevronDown,
   ChevronRight,
-  Server,
-  Plus,
-  X
 } from 'lucide-react';
 
 interface QuickAccessItem {
@@ -26,9 +23,6 @@ export function Sidebar() {
   const {
     navigateTo,
     currentPath,
-    setShowConnectModal,
-    networkConnections,
-    removeNetworkConnection,
     recordBehavior
   } = useFileStore();
   const [homeDir, setHomeDir] = useState('');
@@ -36,7 +30,6 @@ export function Sidebar() {
   const [expandedSections, setExpandedSections] = useState({
     favorites: true,
     locations: true,
-    network: true,
   });
   const [dragOverPath, setDragOverPath] = useState<string | null>(null);
 
@@ -61,7 +54,7 @@ export function Sidebar() {
     { name: '影片', path: `${homeDir}/Movies`, icon: <Film size={16} /> },
   ];
 
-  const toggleSection = (section: 'favorites' | 'locations' | 'network') => {
+  const toggleSection = (section: 'favorites' | 'locations') => {
     setExpandedSections(prev => ({
       ...prev,
       [section]: !prev[section],
@@ -69,11 +62,6 @@ export function Sidebar() {
   };
 
   const isActive = (path: string) => currentPath === path;
-
-  const handleRemoveConnection = async (e: React.MouseEvent, connectionId: string) => {
-    e.stopPropagation();
-    await removeNetworkConnection(connectionId);
-  };
 
   // Drag and drop handlers
   const handleDragOver = (e: React.DragEvent, targetPath: string) => {
@@ -201,54 +189,6 @@ export function Sidebar() {
         )}
       </div>
 
-      {/* Network section */}
-      <div className="py-3 border-t border-slate-200">
-        <button
-          onClick={() => toggleSection('network')}
-          className="sidebar-section-title flex items-center gap-1 px-3 py-1.5 w-full text-left hover:bg-finder-hover transition-colors"
-        >
-          {expandedSections.network ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-          网络
-        </button>
-
-        {expandedSections.network && (
-          <div className="mt-1 space-y-1 px-2">
-            {/* Connect to server button */}
-            <button
-              onClick={() => setShowConnectModal(true)}
-              className="sidebar-item flex items-center gap-3 px-3 py-2 w-full text-left text-slate-400 hover:text-slate-600 hover:bg-finder-hover transition-all duration-200 rounded-lg"
-            >
-              <span className="text-lg">+</span>
-              连接服务器...
-            </button>
-
-            {/* Saved network connections */}
-            {networkConnections.map((connection) => (
-              <div
-                key={connection.id}
-                className="sidebar-item group flex items-center justify-between px-3 py-2.5 w-full text-left text-slate-500 hover:bg-slate-200/50 hover:text-slate-800 transition-all duration-200 cursor-pointer rounded-xl"
-                onClick={() => {
-                  // TODO: Implement actual connection
-                  console.log('Connect to:', connection);
-                }}
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <span className="text-slate-400 flex-shrink-0 w-4 h-4">
-                    <Server size={16} />
-                  </span>
-                  <span className="truncate font-medium">{connection.name}</span>
-                </div>
-                <button
-                  onClick={(e) => handleRemoveConnection(e, connection.id)}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-slate-400/20 rounded transition-all"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }
