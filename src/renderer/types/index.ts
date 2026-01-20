@@ -8,6 +8,7 @@ export type {
   AIPrompt,
   AIPromptStatus,
   UseMode,
+  Language,
   AnnotationData,
   IntentAnnotation,
   Intent,

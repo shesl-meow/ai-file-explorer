@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFileStore } from '../store/useFileStore';
 import {
   Home,
@@ -20,6 +21,7 @@ interface QuickAccessItem {
 }
 
 export function Sidebar() {
+  const { t } = useTranslation('sidebar');
   const {
     navigateTo,
     currentPath,
@@ -37,22 +39,22 @@ export function Sidebar() {
     const init = async () => {
       const home = await window.electronAPI.getHomeDir();
       setHomeDir(home);
-      
+
       const driveList = await window.electronAPI.getDrives();
       setDrives(driveList);
     };
     init();
   }, []);
 
-  const favorites: QuickAccessItem[] = [
-    { name: '个人', path: homeDir, icon: <Home size={16} /> },
-    { name: '桌面', path: `${homeDir}/Desktop`, icon: <Monitor size={16} /> },
-    { name: '下载', path: `${homeDir}/Downloads`, icon: <Download size={16} /> },
-    { name: '文稿', path: `${homeDir}/Documents`, icon: <FileText size={16} /> },
-    { name: '图片', path: `${homeDir}/Pictures`, icon: <Image size={16} /> },
-    { name: '音乐', path: `${homeDir}/Music`, icon: <Music size={16} /> },
-    { name: '影片', path: `${homeDir}/Movies`, icon: <Film size={16} /> },
-  ];
+  const favorites: QuickAccessItem[] = homeDir ? [
+    { name: t('home'), path: homeDir, icon: <Home size={16} /> },
+    { name: t('desktop'), path: `${homeDir}/Desktop`, icon: <Monitor size={16} /> },
+    { name: t('downloads'), path: `${homeDir}/Downloads`, icon: <Download size={16} /> },
+    { name: t('documents'), path: `${homeDir}/Documents`, icon: <FileText size={16} /> },
+    { name: t('pictures'), path: `${homeDir}/Pictures`, icon: <Image size={16} /> },
+    { name: t('music'), path: `${homeDir}/Music`, icon: <Music size={16} /> },
+    { name: t('movies'), path: `${homeDir}/Movies`, icon: <Film size={16} /> },
+  ] : [];
 
   const toggleSection = (section: 'favorites' | 'locations') => {
     setExpandedSections(prev => ({
@@ -122,7 +124,7 @@ export function Sidebar() {
           className="sidebar-section-title flex items-center gap-1 px-3 py-1.5 w-full text-left hover:bg-finder-hover transition-colors"
         >
           {expandedSections.favorites ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-          收藏
+          {t('favorites_header')}
         </button>
         
         {expandedSections.favorites && (
@@ -159,7 +161,7 @@ export function Sidebar() {
           className="sidebar-section-title flex items-center gap-1 px-3 py-1.5 w-full text-left hover:bg-finder-hover transition-colors"
         >
           {expandedSections.locations ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-          位置
+          {t('locations_header')}
         </button>
 
         {expandedSections.locations && (

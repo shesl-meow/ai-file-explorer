@@ -1,0 +1,120 @@
+{
+  "createFolder": {
+    "title": "New Folder",
+    "description": "Enter a name for your folder to keep things organized.",
+    "placeholder": "Untitled Folder",
+    "label": "Name",
+    "validationError": "Please enter folder name",
+    "existsError": "A file or folder with this name already exists",
+    "createError": "Failed to create folder",
+    "createErrorDetail": "An error occurred while creating the folder",
+    "creating": "Creating...",
+    "create": "Create",
+    "cancel": "Cancel"
+  },
+  "createFile": {
+    "title": "New File",
+    "description": "Enter a name for your file to keep things organized.",
+    "placeholder": "Untitled File.txt",
+    "label": "Name",
+    "fileType": "File Type",
+    "validationError": "Please enter file name",
+    "existsError": "A file or folder with this name already exists",
+    "createError": "Failed to create file",
+    "createErrorDetail": "An error occurred while creating the file",
+    "creating": "Creating...",
+    "create": "Create",
+    "cancel": "Cancel"
+  },
+  "rename": {
+    "title": "Rename",
+    "placeholder": "New name",
+    "label": "Name",
+    "rename": "Rename",
+    "cancel": "Cancel"
+  },
+  "delete": {
+    "title": "Delete",
+    "message": "Are you sure you want to delete \"{{name}}\"?",
+    "messageMultiple": "Are you sure you want to delete these {{count}} items?",
+    "warning": "This action cannot be undone",
+    "delete": "Delete",
+    "cancel": "Cancel"
+  },
+  "properties": {
+    "title": "Properties",
+    "name": "Name",
+    "type": "Type",
+    "folder": "Folder",
+    "file": "File",
+    "size": "Size",
+    "location": "Location",
+    "created": "Created",
+    "modified": "Modified",
+    "accessed": "Accessed",
+    "owner": "Owner",
+    "group": "Group",
+    "permissions": "Permissions",
+    "close": "Close"
+  },
+  "aiSettings": {
+    "title": "AI Settings",
+    "baseUrl": "Base URL",
+    "baseUrlPlaceholder": "e.g., https://api.anthropic.com",
+    "apiKey": "API Key",
+    "apiKeyPlaceholder": "Enter your API key",
+    "modelName": "Model Name",
+    "modelNamePlaceholder": "e.g., claude-3-opus-20250219",
+    "behaviorApiToken": "Behavior API Token",
+    "behaviorApiTokenPlaceholder": "Enter behavior API token",
+    "useMode": "Use Mode",
+    "language": "Language",
+    "languagePlaceholder": "Select language",
+    "save": "Save",
+    "cancel": "Cancel",
+    "success": "Settings saved",
+    "error": "Failed to save settings",
+    "inferenceMode": "Inference Mode",
+    "annotationMode": "Annotation Mode",
+    "inferenceDescription": "AI automatically recommends actions",
+    "annotationDescription": "Manually annotate user intents"
+  },
+  "behaviorTracking": {
+    "title": "Behavior Tracking",
+    "description": "View recent operation logs",
+    "empty": "No behavior records",
+    "emptyDescription": "Records will appear here after performing actions",
+    "deleteBehavior": "Delete behavior",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable",
+    "disable": "Disable",
+    "clear": "Clear",
+    "clearConfirm": "Are you sure you want to clear all behavior data?",
+    "export": "Export",
+    "import": "Import",
+    "close": "Close"
+  },
+  "confirmation": {
+    "title": "Confirmation",
+    "confirm": "Confirm",
+    "cancel": "Cancel"
+  },
+  "error": {
+    "title": "Error",
+    "message": "An error occurred",
+    "close": "Close"
+  },
+  "success": {
+    "title": "Success",
+    "close": "Close"
+  },
+  "warning": {
+    "title": "Warning",
+    "close": "Close"
+  },
+  "info": {
+    "title": "Info",
+    "close": "Close"
+  }
+}

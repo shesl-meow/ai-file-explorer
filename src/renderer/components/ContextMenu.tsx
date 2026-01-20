@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FileItem } from '../types';
 import { useFileStore } from '../store/useFileStore';
 import {
@@ -86,6 +87,7 @@ interface ContextMenuContentProps {
 }
 
 function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuContentProps) {
+  const { t } = useTranslation('contextMenu');
   const {
     selectedFiles,
     setRenamingItem,
@@ -227,14 +229,14 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
       >
         <MenuItem
           icon={<FolderPlus size={14} />}
-          label="新建文件夹"
+          label={t('createFolder')}
           shortcut="⌘⇧N"
           onClick={handleNewFolder}
         />
 
         <MenuItem
           icon={<FilePlus size={14} />}
-          label="新建文件"
+          label={t('createFile')}
           shortcut="⌘⇧F"
           onClick={handleNewFile}
         />
@@ -243,7 +245,7 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
 
         <MenuItem
           icon={<RefreshCw size={14} />}
-          label="刷新"
+          label={t('refresh')}
           shortcut="⌘R"
           onClick={handleRefresh}
         />
@@ -252,7 +254,7 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
 
         <MenuItem
           icon={showHiddenFiles ? <EyeOff size={14} /> : <Eye size={14} />}
-          label={showHiddenFiles ? '隐藏隐藏文件' : '显示隐藏文件'}
+          label={showHiddenFiles ? t('hideHiddenFiles') : t('showHiddenFiles')}
           onClick={handleToggleHiddenFiles}
         />
 
@@ -261,7 +263,7 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
             <div className="border-t border-black/10 my-1" />
             <MenuItem
               icon={<Clipboard size={14} />}
-              label="粘贴"
+              label={t('paste')}
               shortcut="⌘V"
               onClick={handlePaste}
             />
@@ -280,13 +282,13 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
     >
       <MenuItem
         icon={<FolderOpen size={14} />}
-        label={file?.isDirectory ? '打开' : '打开'}
+        label={t('open')}
         onClick={handleOpen}
       />
 
       <MenuItem
         icon={<FolderSearch size={14} />}
-        label="在访达中显示"
+        label={t('showInFinder')}
         onClick={handleShowInFinder}
       />
 
@@ -294,14 +296,14 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
 
       <MenuItem
         icon={<Copy size={14} />}
-        label="复制"
+        label={t('copy')}
         shortcut="⌘C"
         onClick={handleCopy}
       />
 
       <MenuItem
         icon={<Scissors size={14} />}
-        label="剪切"
+        label={t('cut')}
         shortcut="⌘X"
         onClick={handleCut}
       />
@@ -309,7 +311,7 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
       {clipboard && (
         <MenuItem
           icon={<Clipboard size={14} />}
-          label="粘贴"
+          label={t('paste')}
           shortcut="⌘V"
           onClick={handlePaste}
         />
@@ -319,14 +321,14 @@ function ContextMenuContent({ x, y, file, isBlankArea, onClose }: ContextMenuCon
 
       <MenuItem
         icon={<Edit2 size={14} />}
-        label="重命名"
+        label={t('rename')}
         shortcut="⏎"
         onClick={handleRename}
       />
 
       <MenuItem
         icon={<Trash2 size={14} />}
-        label="移到废纸篓"
+        label={t('moveToTrash')}
         shortcut="⌘⌫"
         onClick={handleDelete}
         danger

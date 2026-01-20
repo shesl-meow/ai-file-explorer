@@ -13,6 +13,7 @@
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",
     "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win": "npm run build && electron-builder --win",
     "test": "cross-env NODE_ENV=test npx tsx test/runner.ts",
     "test:all": "cross-env NODE_ENV=test npx tsx test/runner.ts"
   },
@@ -49,9 +50,11 @@
     "dotenv": "^17.2.3",
     "electron-store": "^11.0.2",
     "framer-motion": "^11.5.6",
+    "i18next": "^25.7.4",
     "lucide-react": "^0.303.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-i18next": "^16.5.3",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "smb2": "^0.2.11",
@@ -73,21 +76,21 @@
         "dmg",
         "zip"
       ],
-      "icon": "assets/icon.icns"
+      "icon": "assets/appicon.png"
     },
     "win": {
       "target": [
         "nsis",
         "zip"
       ],
-      "icon": "assets/icon.ico"
+      "icon": "assets/appicon.png"
     },
     "linux": {
       "target": [
         "AppImage",
         "deb"
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/appicon.png"
     },
     "dmg": {
       "contents": [

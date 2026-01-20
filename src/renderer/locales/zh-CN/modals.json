@@ -1,0 +1,120 @@
+{
+  "createFolder": {
+    "title": "新建文件夹",
+    "description": "为您的文件夹输入一个名称以保持组织有序。",
+    "placeholder": "未命名文件夹",
+    "label": "名称",
+    "validationError": "请输入文件夹名称",
+    "existsError": "该名称的文件或文件夹已存在",
+    "createError": "创建文件夹失败",
+    "createErrorDetail": "创建文件夹时发生错误",
+    "creating": "创建中...",
+    "create": "创建",
+    "cancel": "取消"
+  },
+  "createFile": {
+    "title": "新建文件",
+    "description": "为您的文件输入一个名称以保持组织有序。",
+    "placeholder": "未命名文件.txt",
+    "label": "名称",
+    "fileType": "文件类型",
+    "validationError": "请输入文件名称",
+    "existsError": "该名称的文件或文件夹已存在",
+    "createError": "创建文件失败",
+    "createErrorDetail": "创建文件时发生错误",
+    "creating": "创建中...",
+    "create": "创建",
+    "cancel": "取消"
+  },
+  "rename": {
+    "title": "重命名",
+    "placeholder": "新名称",
+    "label": "名称",
+    "rename": "重命名",
+    "cancel": "取消"
+  },
+  "delete": {
+    "title": "删除",
+    "message": "确定要删除 \"{{name}}\" 吗？",
+    "messageMultiple": "确定要删除这 {{count}} 项吗？",
+    "warning": "此操作无法撤销",
+    "delete": "删除",
+    "cancel": "取消"
+  },
+  "properties": {
+    "title": "属性",
+    "name": "名称",
+    "type": "类型",
+    "folder": "文件夹",
+    "file": "文件",
+    "size": "大小",
+    "location": "位置",
+    "created": "创建日期",
+    "modified": "修改日期",
+    "accessed": "访问日期",
+    "owner": "所有者",
+    "group": "群组",
+    "permissions": "权限",
+    "close": "关闭"
+  },
+  "aiSettings": {
+    "title": "AI 设置",
+    "baseUrl": "基础 URL",
+    "baseUrlPlaceholder": "例如：https://api.anthropic.com",
+    "apiKey": "API 密钥",
+    "apiKeyPlaceholder": "输入您的 API 密钥",
+    "modelName": "模型名称",
+    "modelNamePlaceholder": "例如：claude-3-opus-20250219",
+    "behaviorApiToken": "行为 API 令牌",
+    "behaviorApiTokenPlaceholder": "输入行为 API 令牌",
+    "useMode": "使用模式",
+    "language": "语言",
+    "languagePlaceholder": "选择语言",
+    "save": "保存",
+    "cancel": "取消",
+    "success": "设置已保存",
+    "error": "保存设置失败",
+    "inferenceMode": "推理模式",
+    "annotationMode": "标注模式",
+    "inferenceDescription": "AI 自动推荐操作",
+    "annotationDescription": "手动标注用户意图"
+  },
+  "behaviorTracking": {
+    "title": "行为追踪",
+    "description": "查看最近执行的操作记录",
+    "empty": "暂无行为记录",
+    "emptyDescription": "执行操作后，记录将显示在这里",
+    "deleteBehavior": "删除行为",
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "enable": "启用",
+    "disable": "禁用",
+    "clear": "清空",
+    "clearConfirm": "确定要清除所有行为数据吗？",
+    "export": "导出",
+    "import": "导入",
+    "close": "关闭"
+  },
+  "confirmation": {
+    "title": "确认",
+    "confirm": "确认",
+    "cancel": "取消"
+  },
+  "error": {
+    "title": "错误",
+    "message": "发生错误",
+    "close": "关闭"
+  },
+  "success": {
+    "title": "成功",
+    "close": "关闭"
+  },
+  "warning": {
+    "title": "警告",
+    "close": "关闭"
+  },
+  "info": {
+    "title": "信息",
+    "close": "关闭"
+  }
+}

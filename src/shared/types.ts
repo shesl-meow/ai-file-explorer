@@ -17,6 +17,9 @@ export interface FileItem {
 // 使用模式类型
 export type UseMode = 'inference' | 'annotation';
 
+// Language type
+export type Language = 'zh-CN' | 'en-US';
+
 // AI Settings
 export interface AISettings {
   baseUrl: string;
@@ -25,6 +28,7 @@ export interface AISettings {
   behaviorApiToken: string;  // Token for behavior2intent API
   useMode: UseMode;  // 使用模式：推理 or 标注
   annotationCsvPath?: string;  // 标注数据输出 CSV 文件路径
+  language: Language;  // 应用语言设置
 }
 
 // 意图记录（用于前端显示，从 IntentRecord 转换而来）

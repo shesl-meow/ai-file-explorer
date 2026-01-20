@@ -6,7 +6,8 @@
  * unified interface.
  */
 
-import type { AISettings } from '../../shared/types';
+import { app } from 'electron';
+import type { AISettings, Language } from '../../shared/types';
 
 // Dynamic import for ESM compatibility
 // eslint-disable-next-line @typescript-eslint/no-implied-eval
@@ -20,10 +21,24 @@ interface StoreInstance {
   set(key: string, value: AISettings): void;
 }
 
+/**
+ * Detect system language
+ * Returns 'en-US' for English systems, 'zh-CN' as fallback for other languages
+ */
+function detectSystemLanguage(): Language {
+  const locale = app.getLocale();
+  if (locale.startsWith('en')) {
+    return 'en-US';
+  }
+  return 'zh-CN'; // Default to Chinese for non-English systems
+}
+
 async function getStoreInstance(): Promise<StoreInstance> {
   if (!electronStore) {
     const StoreModule = await importDynamic('electron-store');
     const Store = StoreModule.default;
+    const defaultLanguage = detectSystemLanguage();
+
     electronStore = new Store({
       name: 'settings',
       defaults: {
@@ -33,6 +48,7 @@ async function getStoreInstance(): Promise<StoreInstance> {
           modelName: '',
           behaviorApiToken: '',
           useMode: 'inference',
+          language: defaultLanguage,
         },
       },
     });
@@ -54,7 +70,14 @@ class SettingsService {
   async getAISettings(): Promise<AISettings> {
     const store = await getStoreInstance();
     const settings = store.get('aiSettings');
-    // Return null if settings are empty (not configured)
+
+    // Ensure language is set (for backward compatibility)
+    if (!settings.language) {
+      settings.language = detectSystemLanguage();
+      await this.saveAISettings(settings);
+    }
+
+    // Return default if settings are empty (not configured)
     if (!settings.baseUrl && !settings.apiKey && !settings.modelName) {
       return {
         baseUrl: '',
@@ -62,6 +85,7 @@ class SettingsService {
         modelName: '',
         behaviorApiToken: '',
         useMode: 'inference',
+        language: settings.language || detectSystemLanguage(),
       };
     }
     return settings;

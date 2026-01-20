@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFileStore } from '../../store/useFileStore';
 import { Modal, ModalContent } from '@heroui/react';
 import { Settings, Eye, EyeOff } from 'lucide-react';
-import { UseMode } from '../../types';
+import { UseMode, Language } from '../../types';
 
 export function AISettingsModal() {
+  const { i18n } = useTranslation();
   const { showAISettingsModal, setShowAISettingsModal, aiSettings, saveAISettings, loadAISettings, loadIntentsFromApi } = useFileStore();
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -13,10 +15,13 @@ export function AISettingsModal() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [showBehaviorToken, setShowBehaviorToken] = useState(false);
   const [saving, setSaving] = useState(false);
-  
+
   // 使用模式相关状态
   const [useMode, setUseMode] = useState<UseMode>('inference');
   const [annotationCsvPath, setAnnotationCsvPath] = useState('');
+
+  // 语言相关状态
+  const [language, setLanguage] = useState<Language>('zh-CN');
 
   // Check if running in production mode
   const isProduction = import.meta.env.VITE_NODE_ENV === 'production';
@@ -39,6 +44,7 @@ export function AISettingsModal() {
       // In production mode, always use 'inference' mode
       setUseMode(isProduction ? 'inference' : (aiSettings.useMode || 'inference'));
       setAnnotationCsvPath(aiSettings.annotationCsvPath || '');
+      setLanguage(aiSettings.language || 'zh-CN');
     }
   }, [showAISettingsModal, aiSettings, isProduction]);
 
@@ -63,9 +69,15 @@ export function AISettingsModal() {
         behaviorApiToken: behaviorApiToken || aiSettings?.behaviorApiToken || '',
         useMode: useMode,
         annotationCsvPath: annotationCsvPath || aiSettings?.annotationCsvPath || '',
+        language: language,
       };
 
       await saveAISettings(newSettings);
+
+      // 如果语言改变，切换 i18n 语言
+      if (language !== aiSettings?.language) {
+        await i18n.changeLanguage(language);
+      }
 
       // 如果是标注模式，加载意图列表
       if (useMode === 'annotation' && newSettings.behaviorApiToken) {
@@ -89,6 +101,7 @@ export function AISettingsModal() {
     setShowBehaviorToken(false);
     setUseMode('inference');
     setAnnotationCsvPath('');
+    setLanguage('zh-CN');
   };
 
   const handleClose = () => {
@@ -193,6 +206,40 @@ export function AISettingsModal() {
                   <p className="text-xs text-slate-400 mt-1">用于 behavior2intent API 的 Bearer Token</p>
                 </div>
               )}
+
+              {/* 语言选择 */}
+              <div className="modal-input-fix">
+                <label className="flex items-center gap-2">语言 / Language</label>
+                <div className="flex gap-2 mt-2 bg-slate-50 rounded-lg p-1 border border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('zh-CN')}
+                    className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                      language === 'zh-CN'
+                        ? 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200'
+                        : 'text-slate-600 hover:text-slate-800 hover:bg-white/50'
+                    }`}
+                  >
+                    中文
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('en-US')}
+                    className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                      language === 'en-US'
+                        ? 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200'
+                        : 'text-slate-600 hover:text-slate-800 hover:bg-white/50'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+                <p className="text-xs text-slate-500 mt-2">
+                  {language === 'zh-CN'
+                    ? '当前语言: 中文简体'
+                    : 'Current language: English'}
+                </p>
+              </div>
 
               {/* 使用模式选择 - 仅在非生产模式下显示 */}
               {!isProduction && (
